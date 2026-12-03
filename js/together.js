@@ -231,6 +231,7 @@
       if (r.t === 'rv') return { ico: '📝', title: r.w + '의 한 주 돌아보기 (' + lab(r.d) + '~)', go: ['pledge', r.d] };
       if (r.t === 'cm') return { ico: '💬', title: '댓글 “' + r.text.slice(0, 20) + '”', go: [] };
       if (r.t === 'mo') return { ico: '🌟', title: '우리의 한 문장', go: ['pledge'] };
+      if (r.t === 'gl') return { ico: '🎯', title: '우리 돈 목표', go: ['money'] };
     }
     const o = W.opsAll().find(x => x.id === ref);
     if (o) return { ico: o.kind === 'task' ? '📝' : o.kind === 'event' ? '🗓️' : '🗒️', title: (o.title || o.memo || KIND[o.kind]).slice(0, 40), go: ['week', o.day], op: o };
