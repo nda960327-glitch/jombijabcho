@@ -1,12 +1,12 @@
 {
-  "name": "THE WEEKLY Times · MY HOME",
-  "short_name": "MY HOME",
-  "description": "나의 주간 플래너 — 일정 · 할 일 · 메모",
+  "name": "노씨 남매 프로젝트",
+  "short_name": "노씨 남매",
+  "description": "진혁 & 도아 — 같이 계획하고, 다짐하고, 돈 벌고, 명언 나누는 남매 놀이터",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f3ec",
-  "theme_color": "#f7f3ec",
+  "background_color": "#fff7ee",
+  "theme_color": "#fff7ee",
   "lang": "ko",
   "icons": [
     {

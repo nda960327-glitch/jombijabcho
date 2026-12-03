@@ -3,79 +3,108 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="img/icon-192.png">
-<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="manifest" href="manifest.json?v=20261203a">
+<link rel="apple-touch-icon" href="img/icon-192.png?v=20261203a">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg?v=20261203a">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png?v=20261203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="MY HOME">
+<meta name="apple-mobile-web-app-title" content="노씨 남매">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f3ec">
-<title>THE WEEKLY Times · MY HOME</title>
+<meta name="theme-color" content="#fff7ee">
+<title>노씨 남매 프로젝트</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261124a">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261203a">
 </head>
 <body>
 
-<div class="wrap"><div class="ops" id="ops">
-<div id="ops-main"><div class="paper">
-  <div class="mast"><div><div class="kick">MY HOME · 나의 주간 플래너</div><h1>THE WEEKLY <i>Times</i></h1></div><button type="button" class="crm-go" id="crm-go" title="사람 관리 (CRM)">👥 사람 관리</button><div class="rt" id="ops-rt"></div><div class="rt" id="crm-rt" hidden></div></div>
-  <div class="rule"></div>
+<div class="wrap"><div class="ops" id="ops" data-view="home">
+<div id="ops-main">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 80 50" aria-hidden="true">
+        <defs><clipPath id="lg-c"><circle cx="53" cy="25" r="21"/></clipPath></defs>
+        <circle cx="27" cy="25" r="21" fill="#3f7cf4"/>
+        <circle cx="53" cy="25" r="21" fill="#ff6b5e"/>
+        <circle cx="27" cy="25" r="21" fill="#8b5cf6" clip-path="url(#lg-c)"/>
+        <g fill="#fff"><circle cx="20" cy="22" r="2.6"/><circle cx="30" cy="22" r="2.6"/><circle cx="50" cy="22" r="2.6"/><circle cx="60" cy="22" r="2.6"/></g>
+        <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M19.5 30 q5.5 5 11 0"/><path d="M49.5 30 q5.5 5 11 0"/></g>
+        <g fill="#fff" opacity=".35"><ellipse cx="15.5" cy="29" rx="3" ry="2"/><ellipse cx="64.5" cy="29" rx="3" ry="2"/></g>
+      </svg>
+      <div><div class="kick">진혁 &amp; 도아 · 같이 크는 우리</div><h1><span class="c1">노씨</span> <span class="c2">남매</span> 프로젝트</h1></div>
+    </div>
+    <div class="hd-r">
+      <button type="button" class="me-chip need" id="meBtn" title="이 기기는 누구?"><i class="av m q">?</i><span>누구세요?</span></button>
+      <button type="button" class="sync-badge none" data-a="sync" id="syncBadge" title="동기화">🔒<span> 잠김</span></button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="화면 고르기">
+    <button type="button" class="tab" data-v="home"><i>🏠</i><span>오늘</span><b class="tbd" id="bd-home" hidden></b></button>
+    <button type="button" class="tab" data-v="week"><i>🗓️</i><span>주간</span></button>
+    <button type="button" class="tab" data-v="month"><i>📅</i><span>월간</span></button>
+    <button type="button" class="tab" data-v="pledge"><i>🔥</i><span>다짐</span></button>
+    <button type="button" class="tab" data-v="money"><i>💰</i><span class="lng" data-s="돈">돈 프로젝트</span></button>
+    <button type="button" class="tab" data-v="quote"><i>✍️</i><span>명언</span></button>
+  </nav>
   <div class="bar">
-    <button type="button" class="ib" data-a="prev" aria-label="이전">◀</button><button type="button" class="ib" data-a="next" aria-label="다음">▶</button>
-    <button type="button" class="ib" data-a="today">오늘</button>
-    <span class="seg"><button type="button" class="ib on" data-v="week">주간</button><button type="button" class="ib" data-v="month">월간</button></span>
+    <span class="nav"><button type="button" class="ib ic" data-a="prev" aria-label="이전">‹</button><span class="rt" id="ops-rt"></span><button type="button" class="ib ic" data-a="next" aria-label="다음">›</button><button type="button" class="ib" data-a="today">오늘</button></span>
     <span class="sp"></span>
-    <input class="in srch" id="ops-q" type="search" placeholder="검색 (제목·메모·담당자)" aria-label="검색">
-    <select class="in" id="ops-owner" aria-label="담당자"><option value="">담당자 전체</option></select>
-    <button type="button" class="ib dk" data-a="add">+ 추가</button>
+    <span class="seg whos" id="ops-who" role="group" aria-label="누구 것 보기"><button type="button" class="ib" data-who="">모두</button><button type="button" class="ib" data-who="진혁"><i class="av s" style="--c:#3f7cf4">진</i>진혁</button><button type="button" class="ib" data-who="도아"><i class="av s" style="--c:#ff6b5e">도</i>도아</button></span>
+    <input class="in srch" id="ops-q" type="search" name="q-search" placeholder="🔍 검색 (제목·메모·분류)" aria-label="검색" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <select class="in" id="ops-owner" aria-label="분류"><option value="">분류 전체</option></select>
+    <button type="button" class="ib dk add-btn" data-a="add">+ 추가</button>
   </div>
-  <div class="bar2"><span id="ops-legend"></span><span>○ 할 일 · ◐ 진행 중 · ● 완료</span>
-    <span class="tools"><button type="button" class="tl" data-a="people">사람·형광펜 색</button><button type="button" class="tl" data-a="done">지금까지 한 일</button><button type="button" class="tl" data-a="mail">주간 마감 보고</button><button type="button" class="tl" data-a="carry">못 한 일 이번 주로</button><button type="button" class="tl" data-a="print">인쇄</button><button type="button" class="tl sync-badge none" data-a="sync" id="syncBadge">🔒 동기화 잠김</button></span></div>
-  <div id="ops-view"></div>
-  <div id="crm-view" hidden></div>
+  <div class="bar2"><span id="ops-legend"></span><span class="lg-st">○ 할 일 · ◐ 진행 중 · ● 완료</span>
+    <span class="tools"><button type="button" class="tl" data-a="people">분류·형광펜 색</button><button type="button" class="tl" data-a="done">지금까지 한 일</button><button type="button" class="tl" data-a="mail">주간 마감 보고</button><button type="button" class="tl" data-a="carry">못 한 일 이번 주로</button><button type="button" class="tl" data-a="print">인쇄</button></span></div>
+  <main id="ops-view"></main>
+  <p class="foot"><a href="#" data-a="sync">☁️ 동기화 · 내보내기</a> <span class="pl-only">· 끌어서 다른 날로 옮길 수 있어요(반복 일정 빼고).</span> · 백지장도 맞들면 낫다 💙❤️</p>
 </div>
-<p class="foot"><a href="#" data-a="sync">☁️ 동기화 · 내보내기</a> · 끌어서 다른 날로 옮길 수 있어요(반복 일정 빼고).</p>
-</div>
-<div class="dlg" id="dlg-item" hidden><form class="box" id="f" autocomplete="off">
+
+<div class="dlg" id="dlg-item" hidden><div class="box">
+ <form id="f" autocomplete="off">
   <h3 id="f-h">추가</h3>
   <span class="seg" id="f-kind"><button type="button" class="ib on" data-k="event">일정</button><button type="button" class="ib" data-k="task">할 일</button><button type="button" class="ib" data-k="memo">메모</button><button type="button" class="ib" data-k="wmemo">주간 메모</button></span>
+  <label>누구</label>
+  <span class="seg wpick" id="f-who"><button type="button" class="ib" data-w="진혁"><i class="av s" style="--c:#3f7cf4">진</i> 진혁</button><button type="button" class="ib" data-w="도아"><i class="av s" style="--c:#ff6b5e">도</i> 도아</button><button type="button" class="ib" data-w="같이"><i class="av s both">같</i> 같이</button><button type="button" class="ib" data-w="">안 정함</button></span>
   <label for="f-title" id="f-tl">제목</label><input type="text" id="f-title" maxlength="200">
   <div class="pv" id="f-tpv"></div>
   <label for="f-memo" id="f-ml">메모</label><textarea id="f-memo" maxlength="3000"></textarea>
   <div class="pv" id="f-mpv"></div>
   <div class="hlbar" id="f-hl"></div>
-  <div class="tr"><div><label for="f-day" id="f-dl">날짜</label><input type="date" id="f-day"></div><div id="f-ow"><label for="f-owner">담당자</label><select id="f-owner"></select></div></div>
-  <div id="f-ev"><label>시간 <span style="font-weight:400;color:#7a7268">(비우면 하루 종일)</span></label><div class="tr"><input type="time" id="f-start" step="300" aria-label="시작 시간"><span>~</span><input type="time" id="f-end" step="300" aria-label="끝 시간"></div>
+  <div class="tr"><div><label for="f-day" id="f-dl">날짜</label><input type="date" id="f-day"></div><div id="f-ow"><label for="f-owner">분류</label><select id="f-owner"></select></div></div>
+  <div id="f-ev"><label>시간 <span class="hint">(비우면 하루 종일)</span></label><div class="tr"><input type="time" id="f-start" step="300" aria-label="시작 시간"><span>~</span><input type="time" id="f-end" step="300" aria-label="끝 시간"></div>
     <div class="tr"><div><label for="f-rep">반복</label><select id="f-rep"><option value="">반복 없음</option><option value="weekly">매주</option><option value="monthly">매월</option></select></div><div id="f-untilw"><label for="f-until">반복 끝 (선택)</label><input type="date" id="f-until"></div></div></div>
   <div id="f-tk"><label>상태</label><span class="seg" id="f-st"><button type="button" class="ib on" data-s="todo">○ 할 일</button><button type="button" class="ib" data-s="doing">◐ 진행 중</button><button type="button" class="ib" data-s="done">● 완료</button></span></div>
   <p class="meta" id="f-meta"></p>
   <p class="ops-err" id="f-err" hidden></p>
   <div class="dacts"><button type="button" class="ib del" id="f-endr" hidden>반복 끝내기</button><button type="button" class="ib del" id="f-del1" hidden>이 날만 삭제</button><button type="button" class="ib del" id="f-del" hidden>삭제</button><span class="sp"></span><button type="button" class="ib" data-close>취소</button><button type="submit" class="ib dk" id="f-save">저장</button></div>
-</form></div>
+ </form>
+ <div id="f-thread"></div>
+</div></div>
 <div class="dlg" id="dlg-ppl" hidden><div class="box">
-  <h3>사람 · 형광펜 색</h3>
-  <p class="m" style="font-size:.82rem;margin:0 0 .8rem">담당자로 고를 사람과 그 사람의 형광펜 색이에요. 글자를 골라 이름 단추를 누르면 그 색으로 칠해져요.</p>
+  <h3>분류 · 형광펜 색</h3>
+  <p class="m">일정·할 일에 붙이는 분류(사업·일 묶음)와 그 색이에요. 글자를 골라 이름 단추를 누르면 그 색 형광펜으로 칠해져요.</p>
   <div class="ppl" id="ppl"></div>
-  <button type="button" class="ib" id="ppl-add">+ 사람 추가</button>
+  <button type="button" class="ib" id="ppl-add">+ 분류 추가</button>
   <div class="dacts"><span class="sp"></span><button type="button" class="ib" data-close>취소</button><button type="button" class="ib dk" id="ppl-save">저장</button></div>
 </div></div>
 <div class="dlg" id="dlg-mail" hidden><div class="box wide">
   <h3>주간 마감 보고</h3>
-  <p class="m" style="font-size:.82rem;margin:0 0 .6rem" id="mail-info"></p>
+  <p class="m" id="mail-info"></p>
   <div class="tr" style="margin-bottom:.6rem"><select id="mail-week" class="in"></select></div>
   <iframe class="mailfr" id="mail-fr" title="주간 마감 보고" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
   <div class="dacts"><span class="sp"></span><button type="button" class="ib dk" data-close>닫기</button></div>
 </div></div>
 <div class="dlg" id="dlg-sync" hidden><div class="box">
   <h3>☁️ 동기화</h3>
-  <p class="m" style="font-size:.82rem;margin:0 0 .8rem">내용은 구글 시트에 저장돼서 폰과 컴퓨터에서 똑같이 보여요. 기기마다 <b>PIN만 한 번</b> 넣으면 다음부터는 바로 열려요.</p>
-  <div class="tr"><input type="password" id="pinInput" class="in" placeholder="PIN" inputmode="numeric" autocomplete="current-password" maxlength="32" aria-label="PIN"><button type="button" class="ib dk" id="pinSave" style="flex:0 0 auto">잠금 풀기</button></div>
+  <p class="m">내용은 구글 시트에 저장돼서 진혁·도아의 폰과 컴퓨터에서 똑같이 보여요. 기기마다 <b>같은 PIN을 한 번</b>만 넣으면 다음부터는 바로 열려요. 둘이 동시에 고쳐도 항목마다 합쳐져요.</p>
+  <form class="tr" autocomplete="on" onsubmit="return false"><input type="text" name="username" value="노씨남매" autocomplete="username" hidden aria-hidden="true" tabindex="-1"><input type="password" id="pinInput" class="in" placeholder="PIN" inputmode="numeric" autocomplete="current-password" maxlength="32" aria-label="PIN"><button type="button" class="ib dk" id="pinSave" style="flex:0 0 auto">잠금 풀기</button></form>
   <p class="ops-err" id="syncErr" hidden></p>
   <p class="sync-state" id="syncState"></p>
   <div class="dacts" style="margin-top:.6rem"><button type="button" class="ib" id="apiSync">지금 동기화</button><button type="button" class="ib del" id="pinForget" hidden>이 기기에서 잠그기</button></div>
@@ -83,15 +112,15 @@
     <summary>PIN을 정하거나 바꾸려면</summary>
     <ol>
       <li><a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a>에서 내 프로젝트를 열어요.</li>
-      <li>맨 위 <code>var PIN = '';</code> 줄에 나만 아는 숫자를 넣어요.</li>
+      <li>맨 위 <code>var PIN = '';</code> 줄에 둘만 아는 숫자를 넣어요.</li>
       <li>저장한 뒤 [배포] → [배포 관리] → ✏️ → 버전 <b>새 버전</b> → [배포].</li>
     </ol>
-    <p class="m" style="font-size:.78rem">데이터는 구글 시트 <code>MY_설정</code> 탭에 쌓여요. 예전 대시보드 내용(할일·자산·목표·다이어리)도 지우지 않고 그대로 들고 있어요.</p>
+    <p class="m">데이터는 구글 시트 <code>MY_설정</code> 탭에 쌓여요.</p>
   </details>
   <details>
     <summary>주소가 바뀌었다면</summary>
     <div class="tr" style="margin-top:.5rem"><input type="url" id="apiUrl" class="in" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" aria-label="저장 서버 주소"><button type="button" class="ib" id="apiSave" style="flex:0 0 auto">주소 바꾸기</button></div>
-    <p class="m" style="font-size:.78rem">비워두고 누르면 기본 주소로 돌아가요.</p>
+    <p class="m">비워두고 누르면 기본 주소로 돌아가요.</p>
   </details>
   <details>
     <summary>내보내기 · 불러오기</summary>
@@ -100,60 +129,20 @@
   <div class="dacts"><button type="button" class="ib del" id="syncReset">이 기기 초기화</button><span class="sp"></span><button type="button" class="ib dk" data-close>닫기</button></div>
   <p class="meta" id="syncVer"></p>
 </div></div>
-
-<!-- ===== 사람 관리(CRM) 창들 — js/crm.js ===== -->
-<div class="dlg crm-dlg" id="crm-dlg-p" hidden><div class="box wide crm-pbox">
-  <div id="crm-p-body"></div>
-  <div class="dacts"><span class="sp"></span><button type="button" class="ib dk" data-cclose>닫기</button></div>
+<div class="dlg" id="dlg-me" hidden><div class="box">
+  <h3>이 기기는 누구 거예요? 👋</h3>
+  <p class="m">고르면 내가 쓴 일정·다짐·댓글에 이름이 붙고, 상대가 한 일이 '새 소식'에 떠요. 언제든 위 오른쪽 동그라미를 눌러 바꿀 수 있어요.</p>
+  <div class="me-pick" id="me-pick"></div>
+  <div id="me-mig"></div>
+  <div class="dacts"><span class="sp"></span><button type="button" class="ib dk" data-close>닫기</button></div>
 </div></div>
-<div class="dlg crm-dlg" id="crm-dlg-e" hidden><form class="box wide" id="crm-e-f" autocomplete="off">
-  <h3 id="crm-e-h">사람 적기</h3>
-  <div class="tr"><div><label for="crm-e-name">이름 *</label><input type="text" id="crm-e-name" maxlength="40"></div><div><label for="crm-e-nick">부르는 이름·별명</label><input type="text" id="crm-e-nick" maxlength="40" placeholder="예: 민수 형, 박 원장님"></div></div>
-  <div class="tr"><div><label for="crm-e-circle">묶음</label><select id="crm-e-circle"></select></div></div>
-  <div class="tr"><div><label for="crm-e-cad">연락 주기</label><select id="crm-e-cad"></select></div><div><label for="crm-e-bond">어떤 우정? <span class="hint">(아리스토텔레스)</span></label><select id="crm-e-bond"></select></div></div>
-  <div class="tr"><div><label for="crm-e-phone">전화</label><input type="text" id="crm-e-phone" maxlength="40" inputmode="tel"></div><div><label for="crm-e-bday">생일 <span class="hint">(연도 모르면 아무 해나)</span></label><input type="date" id="crm-e-bday"></div></div>
-  <label>중요한 날 <span class="hint">— 기념일·개업·수술·시험… 지난 날도 3일까지 보여요("어떻게 됐어요?")</span></label>
-  <div id="crm-e-dates"></div><button type="button" class="ib" id="crm-e-dadd">+ 날 추가</button>
-  <label for="crm-e-situation">요즘 사정 · 근황 <span class="hint">— 다른 사람 사정에 관심 갖기</span></label><textarea id="crm-e-situation" maxlength="1000" placeholder="예: 둘째 출산 준비 중, 이직 고민"></textarea>
-  <label class="ckl"><input type="checkbox" id="crm-e-hard"> 지금 힘든 때 — 아프거나 어려운 일 (발의 방문 목록에 떠요)</label>
-  <label for="crm-e-praise">칭찬 거리 <span class="hint">— 구체적으로</span></label><textarea id="crm-e-praise" maxlength="1000" placeholder="예: 직원 한 명 한 명 생일을 챙기는 것"></textarea>
-  <label for="crm-e-needs">내가 도울 수 있는 일</label><textarea id="crm-e-needs" maxlength="1000" placeholder="예: 세무사 소개가 필요하다고 함"></textarea>
-  <div class="tr"><div><label for="crm-e-family">가족 · 이름</label><input type="text" id="crm-e-family" maxlength="500" placeholder="예: 아내 ○○, 딸 ○○(7)"></div><div><label for="crm-e-likes">좋아하는 것 <span class="hint">(밥 약속에)</span></label><input type="text" id="crm-e-likes" maxlength="500" placeholder="예: 평양냉면, 골프, 와인"></div></div>
-  <label for="crm-e-caution">조심할 것 <span class="hint">— 콤플렉스·건드리지 말 이야기</span></label><input type="text" id="crm-e-caution" maxlength="500">
-  <label for="crm-e-secret">🔒 털어놓은 이야기 <span class="hint">— 옮기지 않기. 눌러야 보이고 찾기에 안 나와요</span></label><textarea id="crm-e-secret" maxlength="2000"></textarea>
-  <div class="tr"><div><label for="crm-e-tags">태그</label><input type="text" id="crm-e-tags" maxlength="200" placeholder="예: 동창 골프 거래처"></div></div>
-  <label for="crm-e-memo">메모</label><textarea id="crm-e-memo" maxlength="3000"></textarea>
-  <p class="ops-err" id="crm-e-err" hidden></p>
-  <div class="dacts"><button type="button" class="ib del" id="crm-e-del" hidden>지우기</button><button type="button" class="ib" id="crm-e-arch" hidden>보관함으로</button><span class="sp"></span><button type="button" class="ib" data-cclose>취소</button><button type="submit" class="ib dk">저장</button></div>
-</form></div>
-<div class="dlg crm-dlg" id="crm-dlg-l" hidden><form class="box" id="crm-l-f" autocomplete="off">
-  <h3 id="crm-l-h">연락 기록</h3>
-  <div class="tr"><div><label for="crm-l-p">누구와</label><select id="crm-l-p"></select></div><div style="flex:0 0 9.5rem"><label for="crm-l-day">날짜</label><input type="date" id="crm-l-day"></div></div>
-  <label>어떻게</label><span class="seg crm-way" id="crm-l-way"></span><p class="meta" id="crm-l-wd" style="margin-top:.3rem"></p>
-  <label for="crm-l-memo">무슨 이야기 <span class="hint">— 들은 것 위주로</span></label><textarea id="crm-l-memo" maxlength="3000"></textarea>
-  <div id="crm-l-sitw"><label for="crm-l-sit">새로 알게 된 근황 <span class="hint">(사람 카드의 "요즘 사정"이 이걸로 바뀌어요)</span></label><textarea id="crm-l-sit" maxlength="1000"></textarea>
-  <label class="ckl"><input type="checkbox" id="crm-l-hard"> 지금 힘든 때</label></div>
-  <label for="crm-l-fu">약속한 일 · 다음에 할 것</label><div class="tr"><input type="text" id="crm-l-fu" maxlength="200" placeholder="예: 책 빌려주기, 다음 달 밥"><input type="date" id="crm-l-fud" style="flex:0 0 9.5rem" aria-label="언제까지"></div>
-  <label class="ckl" id="crm-l-endw"><input type="checkbox" id="crm-l-end"> 끝인상 — 내일 "만나서 고마웠어요" 인사 남기기</label>
-  <label class="ckl" id="crm-l-fdw" hidden><input type="checkbox" id="crm-l-fdone"> 약속한 일 했어요</label>
-  <label class="ckl"><input type="checkbox" id="crm-l-pl"> 약속한 일을 주간 플래너 할 일로도 넣기</label>
-  <p class="ops-err" id="crm-l-err" hidden></p>
-  <div class="dacts"><button type="button" class="ib del" id="crm-l-del" hidden>지우기</button><span class="sp"></span><button type="button" class="ib" data-cclose>취소</button><button type="submit" class="ib dk">기록</button></div>
-</form></div>
-<div class="dlg crm-dlg" id="crm-dlg-m" hidden><div class="box">
-  <h3 id="crm-m-h">💬 보낼 문구</h3>
-  <span class="seg crm-mk" id="crm-m-k"></span>
-  <div style="margin-top:.5rem"><span class="seg" id="crm-m-tone"></span></div>
-  <textarea id="crm-m-tx" class="crm-mtx" maxlength="2000" aria-label="문구"></textarea>
-  <p class="meta" id="crm-m-tip"></p>
-  <div class="dacts"><button type="button" class="ib" id="crm-m-log">보냈어요 — 기록</button><span class="sp"></span><a class="ib" id="crm-m-sms" href="#" hidden>문자로</a><button type="button" class="ib dk" id="crm-m-copy">복사</button><button type="button" class="ib" data-cclose>닫기</button></div>
-</div></div>
+<div class="dlg" id="dlg-t" hidden><div class="box" id="t-box"></div></div>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261124a"></script>
-<script src="js/planner.js?v=20261124a"></script>
-<script src="js/crm.js?v=20261124a"></script>
+<script src="js/app.js?v=20261203a"></script>
+<script src="js/together.js?v=20261203a"></script>
+<script src="js/planner.js?v=20261203a"></script>
 </body>
 </html>
