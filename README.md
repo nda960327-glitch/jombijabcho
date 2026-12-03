@@ -9,5 +9,5 @@
 - `js/together.js` — 🏠 오늘 · 🔥 다짐 · 💰 돈 프로젝트 · ✍️ 명언 · 💬 댓글 · ❤️ 하트 · 📣 새 소식
 - 저장: localStorage `myhome.v1` + 구글 Apps Script(`tools/apps-script.gs`, PIN — 둘이 같은 PIN). 시트 `MY_설정` 탭
   - 플래너 항목은 `ops_0…`, 남매 기능 기록은 `sib_0…` 에 3만 자씩 (서버가 4만 자 넘는 칸을 다시 못 읽기 때문)
-  - 예전 대시보드·사람 관리(crm) 데이터는 화면에서만 뺐고, 저장할 때 그대로 같이 보낸다
+  - 시트·기기에 남기는 건 `ops`·`sib`·`savedAt` 뿐. 예전 개인 데이터(예전 대시보드·사람 관리 crm·체중 등)는 2026-12-03 구글 드라이브 사본으로 백업한 뒤 지웠고, 앱이 다시 올리지 않는다(`dropOld`/`hasOld`)
 - 미리보기: `node .claude/serve.js` → http://localhost:8788

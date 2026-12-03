@@ -8,7 +8,8 @@
      · 지운 항목은 {id, del:1} 표시를 400일 남겨 다른 기기에서 되살아나지 않게 한다.
      · 플래너 항목은 state.ops_0…, 남매 기능(다짐·체크·돈·명언·댓글…)은 state.sib_0… 에 3만 자씩 나눠 담는다
        (서버가 4만 자 넘는 칸을 다시 못 붙이는 버그가 있어서).
-   예전 대시보드·사람 관리(crm) 데이터는 화면에서 뺐지만 지우지 않고 그대로 들고 다닌다.
+   예전 대시보드·사람 관리(crm)·체중 같은 예전 개인 데이터는 2026-12-03 에 구글 드라이브 사본으로 백업한 뒤 시트에서 지웠다.
+   이 기기에 남아 있어도 읽을 때 버리고(dropOld), 다시 올리지 않으며, 시트에서 다시 보이면 깨끗한 상태로 덮어 지운다(hasOld).
    ============================================ */
 (function () {
   'use strict';
@@ -19,11 +20,25 @@
   const ME_KEY = 'myhome.me';
   const WHOF_KEY = 'myhome.whoF';
   const VIEW_KEY = 'myhome.view';
-  const APP_VER = '20261203b';
+  const APP_VER = '20261203c';
   /** 저장 서버 주소. 서버가 PIN을 확인하므로 주소가 공개돼도 내용은 열리지 않는다. */
   const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-lVpo55ltoCZupAziQQrs_OeLUhPMM1h98HfJcZhDEX6ZlvoHQFCGyGaA0F9qmF-YKw/exec';
   const PART_MAX = 30000;
   const KEEP_DEAD = 400 * 86400000;
+  /** 시트·이 기기에 남기는 칸 — 플래너(ops)·남매 기능(sib)·저장 시각뿐. 나머지는 예전 개인 데이터라 버린다 */
+  const KEEP = /^(ops|sib)(_\d+)?$|^savedAt$/;
+  function dropOld(s) { let n = 0; Object.keys(s).forEach(k => { if (!KEEP.test(k)) { delete s[k]; n++; } }); return n; }
+  /** 시트에서 받은 것에 예전 데이터가 (빈 값이 아닌 채로) 남아 있나 — 서버는 todos·qty·weight 같은 칸을 비어 있어도 늘 돌려준다 */
+  function hasOld(r) {
+    return Object.keys(r).some(k => {
+      if (KEEP.test(k)) return false;
+      const v = r[k];
+      if (v == null || v === false || v === '') return false;
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === 'object') return Object.keys(v).length > 0;
+      return true;
+    });
+  }
   /** 남매 — 이름 · 첫 글자 · 색 */
   const SIBS = [
     { name: '진혁', full: '노진혁', ini: '진', color: '#3f7cf4', soft: '#e8f0ff' },
@@ -66,7 +81,9 @@
   function loadLocal() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-      return (s && typeof s === 'object' && !Array.isArray(s)) ? s : {};
+      if (!s || typeof s !== 'object' || Array.isArray(s)) return {};
+      if (dropOld(s)) localStorage.setItem(KEY, JSON.stringify(s));   // 이 기기에 남은 예전 데이터도 바로 지운다
+      return s;
     } catch (e) { return {}; }
   }
   function fixItem(r) {
@@ -136,6 +153,7 @@
   }
   function pruneDead(dead) { const lim = Date.now() - KEEP_DEAD; dead.forEach((t, id) => { if (t < lim) dead.delete(id); }); }
   function pack() {
+    dropOld(state);
     pruneDead(OPS.dead); pruneDead(SIB.dead);
     const ol = OPS.items.slice(); OPS.dead.forEach((t, id) => ol.push({ id, del: 1, updated: t }));
     state.ops = { v: 2, parts: packList('ops', ol), people: OPS.people, peopleAt: OPS.peopleAt, lastCarry: OPS.lastCarry };
@@ -572,6 +590,8 @@
     if (OPS.peopleAt > RO.peopleAt) res.ahead = true;
     else { OPS.people = RO.people; OPS.peopleAt = RO.peopleAt; }
     if (OPS.lastCarry > RO.lastCarry) res.ahead = true; else OPS.lastCarry = RO.lastCarry;
+    // 시트에 예전 개인 데이터가 다시 보이면(옛 판 기기가 올렸을 때) 깨끗한 상태로 다시 올려 지운다
+    if (hasOld(remote)) res.ahead = true;
     // 남매 기록
     const LS = new Map(), RSm = new Map();
     SIB.recs.forEach((r, id) => LS.set(id, { r, t: Number(r.u) || 0 }));
@@ -583,7 +603,7 @@
     RSm.forEach((y, id) => { const x = LS.get(id); if (y.r && (!x || y.t > x.t)) theirs(y.r.b, y.t, x && x.t); });
     SIB.recs = new Map(); SIB.dead = new Map();
     outS.forEach((x, id) => { if (x.r) SIB.recs.set(id, x.r); else SIB.dead.set(id, x.t); });
-    // 나머지 칸(예전 대시보드·사람 관리 등)은 시트 것을 따른다
+    // 플래너·남매 칸 말고는 버린다(예전 개인 데이터) — pack() 이 dropOld
     state = Object.assign({}, state, remote);
     pack(); saveLocal(); dbVer++;
     return res;
