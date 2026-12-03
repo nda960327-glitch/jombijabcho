@@ -32,15 +32,37 @@
   const today = () => W.today();
   const me = () => W.me();
   const sib = n => W.sib(n);
-  const colorOf = n => { const s = sib(n); return s ? s.color : n === BOTH ? '#8b5cf6' : '#a89c92'; };
-  const softOf = n => { const s = sib(n); return s ? s.soft : n === BOTH ? '#f1ebff' : '#f3ede6'; };
+  // 사람별 색: c 채움 · ci 글자(흰 바탕에서 읽히게) · s 옅은 바탕. '같이'는 둘의 털색(갈색)
+  const colorOf = n => { const s = sib(n); return s ? s.color : n === BOTH ? '#8b5a3c' : '#a89c92'; };
+  const inkOf = n => { const s = sib(n); return s ? s.ink : n === BOTH ? '#7a4a2c' : '#8b7f76'; };
+  const softOf = n => { const s = sib(n); return s ? s.soft : n === BOTH ? '#f4e8dc' : '#f3ede6'; };
+  const cv = n => `--c:${colorOf(n)};--ci:${inkOf(n)};--s:${softOf(n)}`;
+  const charOf = n => { const s = sib(n); return s ? s.char : n === BOTH ? '노씨 남매' : ''; };
   const tsDay = t => ymd(new Date(t));
-  function av(w, size) {
+  /** 캐릭터 얼굴 그림 — mood: base·happy·great·idea·plan·cool·money·moved·oops·angry·sad */
+  function face(w, mood, cls) {
+    return `<img class="fc${cls ? ' ' + cls : ''}" src="${W.faceSrc(w, mood)}" alt="${E(charOf(w))}" loading="lazy" decoding="async">`;
+  }
+  /** 동그란 얼굴 — 작은 '같이'는 글자로(얼굴 둘이 너무 작아져서) */
+  function av(w, size, mood) {
     const s = sib(w), cls = 'av' + (size ? ' ' + size : '');
-    if (s) return `<i class="${cls}" style="--c:${s.color}" title="${s.name}">${s.ini}</i>`;
-    if (w === BOTH) return `<i class="${cls} both" title="같이">같</i>`;
+    if (s) return `<i class="${cls} pic" style="--c:${s.color}" title="${s.name} · ${s.char}"><img src="${W.faceSrc(w, mood || 'base')}" alt="" loading="lazy" decoding="async"></i>`;
+    if (w === BOTH) return size === 'm' || size === 'l' ? `<i class="${cls} pic both" title="같이"><img src="img/chars/both.webp" alt="" loading="lazy" decoding="async"></i>` : `<i class="${cls} both" title="같이">같</i>`;
     return '';
   }
+  /** 캐릭터 말풍선 — 노돈이는 실행파, 노라콩은 전략가 (캐릭터 시트 성격) */
+  const LINES = {
+    don: { base: '오늘도 일단 GO! 🔥', happy: '좋았어, 이대로 쭉!', great: '대박! 오늘 다 끝냈다 🎉', money: '돈 발견! 오늘 벌었다 💰', moved: '누나 응원 받았다… 감동 🥹', oops: '헉, 밀린 일! 지금 바로 GO!', idea: '아이디어 폭격 준비 완료 💡', sad: '아직 0개… 딱 하나만 하자!' },
+    ra: { base: '계획대로 가 보자 📋', happy: '음, 아주 좋아 ☺️', great: '완벽해! 오늘도 해냈다 💕', money: '돈 냄새가 나는데? 💸', moved: '동생 응원에 힘난다 🥹', oops: '밀린 일… 정리부터 하자 😤', idea: '큰 그림부터 그려 볼까? 🤔', sad: '오늘은 좀 아쉽네… 내일은 꼭!' }
+  };
+  /** 크게 터지는 축하 — 오늘 다짐을 다 했을 때 */
+  function celebrate(w, text) {
+    const el = document.createElement('div'); el.className = 'cele';
+    el.innerHTML = `<img src="${W.faceSrc(w, 'great')}" alt=""><b>${E(text)}</b>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 1800); setTimeout(() => el.remove(), 2300);
+  }
+  let nextToast = null;   // 저장 창이 닫힐 때 띄울 알림 [글, 얼굴]
   function ago(t) {
     const d = (Date.now() - t) / 1000;
     if (d < 60) return '방금';
@@ -104,7 +126,7 @@
   /* ---------- 💬 댓글 ---------- */
   function cmHtml(c) {
     const mine = c.a === me();
-    return `<div class="cm${mine ? ' mine' : ''}" style="--c:${colorOf(c.a)};--s:${softOf(c.a)}">${av(c.a, 'm')}<div class="cm-b"><div class="cm-m"><b>${E(c.a)}</b><span>${ago(c.c)}</span>${mine ? `<button type="button" class="lk" data-tcm-del="${E(c.id)}">지우기</button>` : ''}</div><div class="cm-t">${nl(c.text)}</div>${heart(c.id, 1)}</div></div>`;
+    return `<div class="cm${mine ? ' mine' : ''}" style="${cv(c.a)}">${av(c.a, 'm', 'happy')}<div class="cm-b"><div class="cm-m"><b>${E(c.a)}</b><span>${ago(c.c)}</span>${mine ? `<button type="button" class="lk" data-tcm-del="${E(c.id)}">지우기</button>` : ''}</div><div class="cm-t">${nl(c.text)}</div>${heart(c.id, 1)}</div></div>`;
   }
   function threadHtml(ref) {
     const cs = comments(ref), m = me();
@@ -239,27 +261,27 @@
   }
   function events() {
     if (EVc && EVv === db.ver) return EVc;
-    const ev = [], add = (t, by, ico, html, go, ref) => { if (W.isSib(by) && t) ev.push({ t, by, ico, html, go: go || [], ref }); };
+    const ev = [], add = (t, by, ico, html, go, ref, mood) => { if (W.isSib(by) && t) ev.push({ t, by, ico, html, go: go || [], ref, mood: mood || 'base' }); };
     W.opsAll().forEach(r => {
       const tt = `‘${E((r.title || r.memo || '').slice(0, 36))}’`;
-      if (r.kind === 'task' && r.status === 'done' && r.doneAt && Math.abs(r.doneAt - r.updated) < 3000) add(r.updated, r.updatedBy, '✅', `${tt} 끝냈어요!`, ['week', r.day], r.id);
-      else if (Math.abs(r.updated - r.created) < 3000) add(r.created, r.createdBy, r.kind === 'event' ? '🗓️' : r.kind === 'task' ? '📝' : '🗒️', `${KIND[r.kind]} ${tt} 추가`, ['week', r.day], r.id);
-      else if (r.updatedBy !== '월요일 자동 이월') add(r.updated, r.updatedBy, '✏️', `${tt} 고침`, ['week', r.day], r.id);
+      if (r.kind === 'task' && r.status === 'done' && r.doneAt && Math.abs(r.doneAt - r.updated) < 3000) add(r.updated, r.updatedBy, '✅', `${tt} 끝냈어요!`, ['week', r.day], r.id, 'great');
+      else if (Math.abs(r.updated - r.created) < 3000) add(r.created, r.createdBy, r.kind === 'event' ? '🗓️' : r.kind === 'task' ? '📝' : '🗒️', `${KIND[r.kind]} ${tt} 추가`, ['week', r.day], r.id, 'plan');
+      else if (r.updatedBy !== '월요일 자동 이월') add(r.updated, r.updatedBy, '✏️', `${tt} 고침`, ['week', r.day], r.id, 'base');
     });
     db.all().forEach(r => {
-      if (r.t === 'ck') { if (r.v) { const pl = db.get(r.p); if (pl) add(r.u, r.b, '🔥', `${E(pl.icon || '')} ‘${E(pl.title)}’ 체크${r.d !== tsDay(r.u) ? ` <small>(${lab(r.d)})</small>` : ''}`, ['pledge', r.d], r.p); } }
+      if (r.t === 'ck') { if (r.v) { const pl = db.get(r.p); if (pl) add(r.u, r.b, '🔥', `${E(pl.icon || '')} ‘${E(pl.title)}’ 체크${r.d !== tsDay(r.u) ? ` <small>(${lab(r.d)})</small>` : ''}`, ['pledge', r.d], r.p, 'happy'); } }
       else if (r.t === 'cm') {
-        if (/^u:/.test(r.ref)) add(r.c, r.a, '💌', `${E(r.ref.slice(2))}에게 응원: “${E(r.text.slice(0, 50))}”`, ['pledge']);
-        else { const ri = refInfo(r.ref); add(r.c, r.a, '💬', `${E(ri.title)}에 댓글: “${E(r.text.slice(0, 50))}”`, ri.go, r.ref); }
+        if (/^u:/.test(r.ref)) add(r.c, r.a, '💌', `${E(r.ref.slice(2))}에게 응원: “${E(r.text.slice(0, 50))}”`, ['pledge'], '', 'cool');
+        else { const ri = refInfo(r.ref); add(r.c, r.a, '💬', `${E(ri.title)}에 댓글: “${E(r.text.slice(0, 50))}”`, ri.go, r.ref, 'happy'); }
       }
-      else if (r.t === 'rx') { if (r.e) { const ri = refInfo(r.ref); add(r.u, r.b, '❤️', `${E(ri.title)}에 하트`, ri.go, r.ref); } }
-      else if (r.t === 'qt') add(r.c, r.a, '✍️', `명언을 남겼어요: “${E(r.text.slice(0, 50))}”`, ['quote'], r.id);
-      else if (r.t === 'mn') { const pj = r.p && db.get(r.p); add(r.c, r.a, '💰', `${r.amt >= 0 ? '+' : ''}${won(r.amt)} 기록${pj ? ' · ' + E(pj.name) : ''}${r.memo ? ' · ' + E(r.memo.slice(0, 30)) : ''}`, ['money'], r.id); }
-      else if (r.t === 'pj') add(r.u, r.b, r.icon || '💡', `프로젝트 ‘${E(r.name)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 만듦' : '고침'} <small>${PJS[r.status] ? PJS[r.status].join(' ') : ''}</small>`, ['money'], r.id);
-      else if (r.t === 'pl') add(r.u, r.b, r.icon || '🔥', `다짐 ‘${E(r.title)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 세움' : '고침'}`, ['pledge'], r.id);
-      else if (r.t === 'rv') add(r.u, r.b, '📝', `한 주 돌아보기를 썼어요 <small>(${lab(r.d)}~)</small>`, ['pledge', r.d], r.id);
-      else if (r.t === 'mo') add(r.u, r.b, '🌟', `우리의 한 문장: “${E((r.text || '').slice(0, 40))}”`, ['pledge']);
-      else if (r.t === 'gl') add(r.u, r.b, '🎯', `우리 돈 목표: ${E(r.title || '')} ${r.amount ? wonS(r.amount) + '원' : ''}`, ['money']);
+      else if (r.t === 'rx') { if (r.e) { const ri = refInfo(r.ref); add(r.u, r.b, '❤️', `${E(ri.title)}에 하트`, ri.go, r.ref, 'great'); } }
+      else if (r.t === 'qt') add(r.c, r.a, '✍️', `명언을 남겼어요: “${E(r.text.slice(0, 50))}”`, ['quote'], r.id, 'idea');
+      else if (r.t === 'mn') { const pj = r.p && db.get(r.p); add(r.c, r.a, '💰', `${r.amt >= 0 ? '+' : ''}${won(r.amt)} 기록${pj ? ' · ' + E(pj.name) : ''}${r.memo ? ' · ' + E(r.memo.slice(0, 30)) : ''}`, ['money'], r.id, r.amt >= 0 ? 'money' : 'oops'); }
+      else if (r.t === 'pj') add(r.u, r.b, r.icon || '💡', `프로젝트 ‘${E(r.name)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 만듦' : '고침'} <small>${PJS[r.status] ? PJS[r.status].join(' ') : ''}</small>`, ['money'], r.id, 'idea');
+      else if (r.t === 'pl') add(r.u, r.b, r.icon || '🔥', `다짐 ‘${E(r.title)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 세움' : '고침'}`, ['pledge'], r.id, 'plan');
+      else if (r.t === 'rv') add(r.u, r.b, '📝', `한 주 돌아보기를 썼어요 <small>(${lab(r.d)}~)</small>`, ['pledge', r.d], r.id, 'moved');
+      else if (r.t === 'mo') add(r.u, r.b, '🌟', `우리의 한 문장: “${E((r.text || '').slice(0, 40))}”`, ['pledge'], '', 'cool');
+      else if (r.t === 'gl') add(r.u, r.b, '🎯', `우리 돈 목표: ${E(r.title || '')} ${r.amount ? wonS(r.amount) + '원' : ''}`, ['money'], '', 'money');
     });
     ev.sort((a, b) => b.t - a.t);
     EVc = ev.slice(0, 200); EVv = db.ver; return EVc;
@@ -289,6 +311,18 @@
     return `<div class="card qday"${q.id ? ` data-tq="${E(q.id)}"` : ''}><div class="qd-k">오늘의 명언 <span>✍️</span></div>
       <p class="qd-t">${nl(q.text)}</p><div class="qd-f">${q.src ? '— ' + E(q.src) : ''}${q.a ? ` <span class="by">${av(q.a, 'xs')} ${E(J(q.a, '이가'))} 적음</span>` : ''}${q.id ? heart(q.id) + cc(q.id) : `<button type="button" class="lk" data-tadd="qt">+ 우리 명언 적기</button>`}</div></div>`;
   }
+  /** 오늘 이 사람의 기분 — 캐릭터 표정과 말풍선을 고른다 */
+  function moodOf(w) {
+    const t = today(), pls = pledgesOf(w), ck = pls.filter(p => isCk(p.id, t, w)).length;
+    const tasks = todayOf(w).filter(r => r.kind === 'task'), done = tasks.filter(r => r.status === 'done').length;
+    if ((pls.length || tasks.length) && ck === pls.length && done === tasks.length) return 'great';
+    if (db.all('mn').some(r => r.w === w && r.d === t && r.amt > 0)) return 'money';
+    if (comments('u:' + w).some(c => tsDay(c.c) === t)) return 'moved';
+    if (lateOf(w).length >= 3) return 'oops';
+    if (ck || done) return 'happy';
+    if (!pls.length) return 'idea';
+    return new Date().getHours() >= 21 ? 'sad' : 'base';
+  }
   function duoCard(w) {
     const s = sib(w), t = today(), m = me(), mine = m === w;
     const pls = pledgesOf(w);
@@ -296,8 +330,9 @@
     const best = pls.reduce((x, p) => Math.max(x, streak(p, w).n), 0);
     const tdo = todayOf(w), tasks = tdo.filter(r => r.kind === 'task'), late = lateOf(w);
     const cheer = comments('u:' + w).slice(-1)[0];
-    return `<div class="duo-c${mine ? ' me' : ''}" style="--c:${s.color};--s:${s.soft}">
-      <div class="duo-h">${av(w, 'l')}<div class="duo-n"><b>${w}</b><small>${mine ? '나' : s.full}</small></div>${best ? `<span class="fire" title="가장 긴 연속">🔥${best}</span>` : ''}</div>
+    const mood = moodOf(w);
+    return `<div class="duo-c${mine ? ' me' : ''}" style="${cv(w)}">
+      <div class="duo-h"><span class="duo-f">${face(w, mood)}</span><div class="duo-n"><b>${w}${mine ? ' <i class="me-t">나</i>' : ''}</b><small>${s.char} · ${s.role}</small><p class="bubble">${E(LINES[s.key][mood] || LINES[s.key].base)}</p></div>${best ? `<span class="fire" title="가장 긴 연속">🔥${best}</span>` : ''}</div>
       <h4>오늘의 다짐 <small>${pls.length ? ckN + '/' + pls.length : ''}</small></h4>
       ${pls.length ? `<ul class="tpl">${pls.map(p => { const on = isCk(p.id, t, w), st = streak(p, w); return `<li><button type="button" class="pck${on ? ' on' : ''}" data-tck="${E(p.id)}|${t}|${w}" ${mine ? '' : 'disabled'} aria-label="${E(p.title)} 체크">${on ? '✓' : ''}</button><span class="pt">${E(p.icon || '')} ${E(p.title)}${p.who === BOTH ? ' ' + av(BOTH, 'xs') : ''}</span><i class="st">${st.n ? '🔥' + st.n : ''}</i></li>`; }).join('')}</ul>`
         : `<p class="nm">아직 다짐이 없어요. ${mine ? '<button type="button" class="lk" data-tadd="pl">+ 다짐 세우기</button>' : ''}</p>`}
@@ -307,7 +342,7 @@
         : `<li class="${E(r.status || 'todo')}"><button type="button" class="ck ${E(r.status || '')}" data-ttk="${E(r.id)}" aria-label="상태 바꾸기"></button><span data-topen="${E(r.id)}|${t}">${E(r.title)}</span>${r.who === BOTH ? av(BOTH, 'xs') : ''}${cc(r.id)}</li>`).join('')}</ul>`
         : '<p class="nm">오늘 잡힌 일이 없어요.</p>'}
       <button type="button" class="lk add1" data-tnew="${w}">+ ${w} 할 일</button>
-      <div class="cheer">${cheer ? `<div class="cb-last">${av(cheer.a, 's')}<p>“${E(cheer.text)}”</p><small>${ago(cheer.c)}</small></div>` : `<p class="nm">${mine ? '아직 받은 응원이 없어요.' : '응원 한마디 보내 볼까요?'}</p>`}
+      <div class="cheer">${cheer ? `<div class="cb-last">${av(cheer.a, 'm', 'cool')}<p>“${E(cheer.text)}”</p><small>${ago(cheer.c)}</small></div>` : `<p class="nm">${mine ? '아직 받은 응원이 없어요.' : '응원 한마디 보내 볼까요?'}</p>`}
         ${!mine && m ? `<div class="cheer-in"><input type="text" maxlength="200" placeholder="${w}에게 응원 한마디 💌" data-tcheer-in="${w}" aria-label="${w}에게 응원"><button type="button" class="ib dk" data-tcheer="${w}">보내기</button></div>` : ''}</div>
     </div>`;
   }
@@ -316,27 +351,31 @@
     const month = logs.filter(r => (r.d || '').slice(0, 7) === m0).reduce((x, r) => x + (Number(r.amt) || 0), 0);
     const all = logs.reduce((x, r) => x + (Number(r.amt) || 0), 0), gl = db.get('goal');
     const pct = gl && gl.amount ? Math.max(0, Math.min(100, all / gl.amount * 100)) : 0;
-    return `<div class="card mm-mini" data-v="money"><div class="ck-k">💰 우리 돈 프로젝트</div>
+    return `<div class="card mm-mini" data-v="money"><img class="mm-art" src="img/chars/duo-money.webp" alt="" loading="lazy" decoding="async"><div class="ck-k">💰 우리 돈 프로젝트</div>
       <div class="mm-n"><small>이번 달</small><b class="${month < 0 ? 'neg' : ''}">${month >= 0 ? '+' : ''}${wonS(month)}원</b></div>
       ${gl && gl.amount ? `<div class="bar-p"><i style="width:${pct.toFixed(1)}%"></i></div><p class="m">${E(gl.title || '우리 목표')} · ${wonS(all)} / ${wonS(gl.amount)}원 (${Math.floor(pct)}%)${gl.due ? ' · ' + dday(gl.due) : ''}</p>` : '<p class="m">우리 돈 목표를 정해 볼까요? →</p>'}</div>`;
   }
   function scoreHtml(mon) {
     const sc = SIBS.map(s => ({ s, v: score(s.name, mon) })), mx = Math.max(1, ...sc.map(x => x.v.total));
     const top = sc[0].v.total === sc[1].v.total ? null : (sc[0].v.total > sc[1].v.total ? sc[0] : sc[1]);
+    // 앞선 사람은 대박 얼굴, 뒤진 사람은 집중(노돈이)·계획 중(노라콩), 같으면 둘 다 신남, 둘 다 0이면 기본
+    const md = x => !sc[0].v.total && !sc[1].v.total ? 'base' : !top ? 'happy' : top === x ? 'great' : 'plan';
     return `<div class="card score"><div class="ck-k">🏆 이번 주 남매 점수판 <small>할 일 2 · 다짐 2 · 명언 2 · 댓글 1 · 돈 기록 1</small></div>
-      ${sc.map(x => `<div class="sc-r" style="--c:${x.s.color}">${av(x.s.name, 'm')}<div class="sc-b"><div class="sc-l"><b>${x.s.name}</b>${top && top === x && x.v.total ? ' <span class="mvp">👑 MVP</span>' : ''}<span>✅${x.v.done} 🔥${x.v.cks} ✍️${x.v.qts} 💬${x.v.talk} 💰${x.v.mny}</span></div><div class="bar-p"><i style="width:${(x.v.total / mx * 100).toFixed(1)}%"></i></div></div><b class="sc-n">${x.v.total}<small>점</small></b></div>`).join('')}
+      ${sc.map(x => `<div class="sc-r" style="${cv(x.s.name)}">${av(x.s.name, 'l', md(x))}<div class="sc-b"><div class="sc-l"><b>${x.s.name}</b>${top && top === x && x.v.total ? ' <span class="mvp">👑 MVP</span>' : ''}<span>✅${x.v.done} 🔥${x.v.cks} ✍️${x.v.qts} 💬${x.v.talk} 💰${x.v.mny}</span></div><div class="bar-p"><i style="width:${(x.v.total / mx * 100).toFixed(1)}%"></i></div></div><b class="sc-n">${x.v.total}<small>점</small></b></div>`).join('')}
     </div>`;
   }
   function feedHtml(limit) {
     const ev = events().slice(0, limit || 20), m = me();
     return `<div class="card feed"><div class="ck-k">📣 새 소식 <small>둘이 한 일이 여기 모여요</small></div>
-      ${ev.length ? `<ul>${ev.map(e => `<li class="${e.by !== m && e.t > homeSeen ? 'new' : ''}" data-tgo="${E(e.go.join('|'))}" style="--c:${colorOf(e.by)}">${av(e.by, 's')}<span class="fi">${e.ico}</span><span class="fx"><b>${E(e.by)}</b> ${e.html}</span><small>${ago(e.t)}</small></li>`).join('')}</ul>` : '<p class="nm">아직 소식이 없어요. 할 일을 끝내거나 명언을 남겨 보세요!</p>'}</div>`;
+      ${ev.length ? `<ul>${ev.map(e => `<li class="${e.by !== m && e.t > homeSeen ? 'new' : ''}" data-tgo="${E(e.go.join('|'))}" style="${cv(e.by)}">${av(e.by, 'm', e.mood)}<span class="fi">${e.ico}</span><span class="fx"><b>${E(e.by)}</b> ${e.html}</span><small>${ago(e.t)}</small></li>`).join('')}</ul>` : `<div class="empty">${face('진혁', 'idea')}${face('도아', 'think')}<p>아직 소식이 없어요. 할 일을 끝내거나 명언을 남겨 보세요!</p></div>`}</div>`;
   }
   function homeHtml() {
     const t = today(), d = pd(t), m = me();
     homeSeen = seen();
     return `<section class="tg home">
-      <div class="hello"><div><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</small><h2>${m ? J(m, '아야') + ', ' : ''}${greet()}</h2></div>${mottoHtml()}</div>
+      <div class="hello"><div class="hello-t"><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</small><h2>${m ? J(m, '아야') + ', ' : ''}${greet()}</h2>${mottoHtml()}
+          <ul class="tagline"><li>돈을 벌고, 키우고, 불리고!</li><li>함께 성장하는 사업 파트너!</li><li>의좋은 남매, 돈도 의리도 둘 다!</li></ul></div>
+        <figure class="hero"><img src="img/chars/hero.webp" alt="노돈이(동생)와 노라콩(누나)" width="958" height="504" decoding="async"><figcaption><span style="${cv('진혁')}">노돈이 · 진혁</span><span style="${cv('도아')}">노라콩 · 도아</span></figcaption></figure></div>
       ${qdayHtml()}
       <div class="duo">${SIBS.map(s => duoCard(s.name)).join('')}</div>
       <div class="row2">${moneyMini()}${scoreHtml(monOf(t))}</div>
@@ -360,22 +399,23 @@
   function plRow(pl, mon) {
     const both = pl.who === BOTH, ws = both ? SIBS.map(s => s.name) : [pl.who];
     const n = weekly(pl);
-    return `<div class="pl" style="--c:${colorOf(pl.who)};--s:${softOf(pl.who)}">
+    return `<div class="pl" style="${cv(pl.who)}">
       <div class="pl-h"><span class="pl-i">${E(pl.icon || '🔥')}</span><div class="pl-tt"><b>${E(pl.title)}</b><small>${FREQ[pl.freq] || '매일'}${pl.why ? ' · ' + E(pl.why.slice(0, 60)) : ''}</small></div>
         <button type="button" class="lk" data-tthread="${E(pl.id)}">💬${comments(pl.id).length || ''}</button><button type="button" class="lk" data-tedit="pl|${E(pl.id)}" aria-label="고치기">✎</button></div>
-      ${ws.map(w => { const st = streak(pl, w), wk = ckWeek(pl, mon, w); return `<div class="pl-w">${both ? av(w, 's') : ''}<div class="dcs">${cellsRow(pl, w, mon)}</div><div class="pl-s"><b>${stTxt(st)}</b><small>${n ? `이번 주 ${wk}/${n}` : `28일 ${rate(pl, w)}%`}</small></div></div>`; }).join('')}
+      ${ws.map(w => { const st = streak(pl, w), wk = ckWeek(pl, mon, w); return `<div class="pl-w">${both ? av(w, 'm', isCk(pl.id, today(), w) ? 'happy' : 'base') : ''}<div class="dcs">${cellsRow(pl, w, mon)}</div><div class="pl-s"><b>${stTxt(st)}</b><small>${n ? `이번 주 ${wk}/${n}` : `28일 ${rate(pl, w)}%`}</small></div></div>`; }).join('')}
     </div>`;
   }
   function pcol(w, mon) {
     const m = me(), pls = pledgesOf(w, true), canAdd = w === BOTH ? !!m : m === w;
-    const title = w === BOTH ? '같이 하는 다짐' : w + '의 다짐';
-    return `<div class="pcol" style="--c:${colorOf(w)};--s:${softOf(w)}"><div class="pcol-h">${av(w, 'm')}<h3>${title}</h3>${canAdd ? `<button type="button" class="ib sm" data-tadd="pl|${w}">+ 다짐</button>` : ''}</div>
-      ${pls.map(p => plRow(p, mon)).join('') || `<p class="nm">${w === BOTH ? '둘이 같이 지킬 약속을 세워 봐요. 예: 일요일 저녁 돈 회의' : canAdd ? '첫 다짐을 세워 볼까요?' : '아직 세운 다짐이 없어요. 응원으로 꼬셔 보세요 😉'}</p>`}</div>`;
+    const title = w === BOTH ? '같이 하는 다짐' : w + '의 다짐', s = sib(w);
+    const md = w === BOTH ? 'base' : pls.length && pls.every(p => isCk(p.id, today(), w)) ? 'great' : pls.some(p => isCk(p.id, today(), w)) ? 'happy' : 'plan';
+    return `<div class="pcol" style="${cv(w)}"><div class="pcol-h">${av(w, 'l', md)}<h3>${title}${s ? `<small>${s.char}</small>` : '<small>노돈이 & 노라콩</small>'}</h3>${canAdd ? `<button type="button" class="ib sm" data-tadd="pl|${w}">+ 다짐</button>` : ''}</div>
+      ${pls.map(p => plRow(p, mon)).join('') || `<div class="empty">${w === BOTH ? face('진혁', 'idea') + face('도아', 'plan') : face(w, canAdd ? 'idea' : 'base')}<p>${w === BOTH ? '둘이 같이 지킬 약속을 세워 봐요. 예: 일요일 저녁 돈 회의' : canAdd ? '첫 다짐을 세워 볼까요?' : '아직 세운 다짐이 없어요. 응원으로 꼬셔 보세요 😉'}</p></div>`}</div>`;
   }
   function rvCard(w, mon) {
     const r = db.get('rv|' + mon + '|' + w), mine = me() === w, s = sib(w);
     const f = (k, l) => r && r[k] ? `<div class="rv-f"><small>${l}</small><p>${nl(r[k])}</p></div>` : '';
-    return `<div class="rv" style="--c:${s.color};--s:${s.soft}"><div class="rv-h">${av(w, 'm')}<b>${w}의 한 주</b>${mine ? `<button type="button" class="ib sm" data-tedit="rv|${w}|${mon}">${r ? '고치기' : '쓰기'}</button>` : ''}</div>
+    return `<div class="rv" style="${cv(w)}"><div class="rv-h">${av(w, 'l', r ? 'moved' : 'plan')}<b>${w}의 한 주</b>${mine ? `<button type="button" class="ib sm" data-tedit="rv|${w}|${mon}">${r ? '고치기' : '쓰기'}</button>` : ''}</div>
       ${r ? f('good', '👍 잘한 것') + f('bad', '🤔 아쉬운 것') + f('next', '🎯 다음 주엔') + `<div class="rv-x">${heart(r.id)}<button type="button" class="lk" data-tthread="${E(r.id)}">💬 댓글 ${comments(r.id).length || ''}</button></div>`
         : `<p class="nm">${mine ? '이번 주를 세 줄로 돌아봐요.' : '아직 안 썼어요.'}</p>`}</div>`;
   }
@@ -383,7 +423,7 @@
     const m = me(), o = W.other();
     const list = db.all('cm').filter(c => /^u:/.test(c.ref)).sort(byC).slice(-40);
     return `<div class="card cheers"><div class="ck-k">💌 응원 주고받기 <small>힘 빠질 때 한마디</small></div>
-      <div class="bbs">${list.map(c => `<div class="bb${c.a === m ? ' me' : ''}" style="--c:${colorOf(c.a)};--s:${softOf(c.a)}">${av(c.a, 's')}<div class="bb-b"><p>${nl(c.text)}</p><small>→ ${E(c.ref.slice(2))} · ${ago(c.c)}${c.a === m ? ` · <button type="button" class="lk" data-tcm-del="${E(c.id)}">지우기</button>` : ''}</small></div>${heart(c.id, 1)}</div>`).join('') || '<p class="nm">아직 주고받은 응원이 없어요. 먼저 보내 볼까요?</p>'}</div>
+      <div class="bbs">${list.map(c => `<div class="bb${c.a === m ? ' me' : ''}" style="${cv(c.a)}">${av(c.a, 'm', 'cool')}<div class="bb-b"><p>${nl(c.text)}</p><small>→ ${E(c.ref.slice(2))} · ${ago(c.c)}${c.a === m ? ` · <button type="button" class="lk" data-tcm-del="${E(c.id)}">지우기</button>` : ''}</small></div>${heart(c.id, 1)}</div>`).join('') || `<div class="empty">${face('진혁', 'cool')}${face('도아', 'cool')}<p>아직 주고받은 응원이 없어요. 먼저 보내 볼까요?</p></div>`}</div>
       ${m ? `<div class="cheer-in"><input type="text" maxlength="200" placeholder="${o}에게 응원 한마디 💌" data-tcheer-in="${o}" aria-label="${o}에게 응원"><button type="button" class="ib dk" data-tcheer="${o}">보내기</button></div>` : ''}</div>`;
   }
   function pledgeHtml(mon) {
@@ -406,7 +446,7 @@
   function pjCard(p, logs) {
     const mine = logs.filter(r => r.p === p.id), net = sum(mine), inc = sum(mine.filter(r => r.amt > 0)), out = sum(mine.filter(r => r.amt < 0));
     const pct = p.goal ? Math.max(0, Math.min(100, net / p.goal * 100)) : 0, st = PJS[p.status] || PJS.idea;
-    return `<div class="pj st-${E(p.status)}" data-tpj="${E(p.id)}" style="--c:${colorOf(p.who)};--s:${softOf(p.who)}">
+    return `<div class="pj st-${E(p.status)}" data-tpj="${E(p.id)}" style="${cv(p.who)}">
       <div class="pj-h"><span class="pj-i">${E(p.icon || '💡')}</span><div class="pj-tt"><b>${E(p.name)}</b><small>${st.join(' ')}${p.due ? ' · ' + dday(p.due) : ''}</small></div>${av(p.who, 's')}</div>
       ${p.desc ? `<p class="pj-d">${E(p.desc.slice(0, 120))}</p>` : ''}
       ${p.status !== 'idea' ? `<div class="pj-n"><b class="${net < 0 ? 'neg' : ''}">${net >= 0 ? '+' : ''}${wonS(net)}원</b>${p.goal ? `<small>/ ${wonS(p.goal)}원 (${Math.floor(pct)}%)</small>` : ''}</div>
@@ -427,7 +467,7 @@
     const pjName = id => { const p = id && db.get(id); return p ? `${E(p.icon || '')} ${E(p.name)}` : ''; };
     const ledger = logs.filter(fit).slice(0, 80);
     return `<section class="tg money">
-      <div class="goal" data-tedit="gl"><div class="gl-t"><small>🎯 우리 목표</small><b>${gl && gl.title ? E(gl.title) : '같이 정해 볼까요? 예: 2027년까지 둘이 1억 모으기'}</b>${gl && gl.due ? `<span class="dd">${dday(gl.due)}</span>` : ''}</div>
+      <div class="goal" data-tedit="gl"><img class="goal-art" src="img/chars/duo-money.webp" alt="" decoding="async"><div class="gl-t"><small>🎯 우리 목표</small><b>${gl && gl.title ? E(gl.title) : '같이 정해 볼까요? 예: 2027년까지 둘이 1억 모으기'}</b>${gl && gl.due ? `<span class="dd">${dday(gl.due)}</span>` : ''}</div>
         ${gl && gl.amount ? `<div class="bar-p big"><i style="width:${pct.toFixed(1)}%"></i><span>${Math.floor(pct)}%</span></div><p class="gl-n"><b>${won(all)}</b> / ${won(gl.amount)}</p>` : '<p class="m">눌러서 목표 금액과 날짜를 적어요.</p>'}</div>
       <div class="tiles">
         <div class="tile"><small>이번 달 순수익</small><b class="${sum(month) < 0 ? 'neg' : ''}">${sum(month) >= 0 ? '+' : ''}${wonS(sum(month))}</b><span>${per.map(x => `${av(x.s.name, 'xs')} ${x.v >= 0 ? '+' : ''}${wonS(x.v)}`).join(' &nbsp;')}</span></div>
@@ -436,12 +476,12 @@
         <div class="tile"><small>아이디어</small><b>${pjs.filter(p => p.status === 'idea').length}</b><span>창고에</span></div>
       </div>
       <div class="sec-h"><h3>🏃 진행 중인 프로젝트</h3><span class="sp"></span><button type="button" class="ib sm" data-tadd="pj|doing">+ 프로젝트</button><button type="button" class="ib sm dk" data-tadd="mn">+ 돈 기록</button></div>
-      <div class="pjs">${doing.map(p => pjCard(p, logs)).join('') || '<p class="nm">진행 중인 프로젝트가 없어요. 아이디어 창고에서 하나 시작해 볼까요?</p>'}</div>
+      <div class="pjs">${doing.map(p => pjCard(p, logs)).join('') || `<div class="empty">${face('진혁', 'cool')}<p>진행 중인 프로젝트가 없어요. 아이디어 창고에서 하나 시작해 볼까요?</p></div>`}</div>
       <div class="sec-h"><h3>💡 아이디어 창고 <small>떠오르면 일단 적고, 하트로 투표</small></h3><span class="sp"></span><button type="button" class="ib sm" data-tadd="pj|idea">+ 아이디어</button></div>
-      <div class="pjs ideas">${ideas.map(p => pjCard(p, logs)).join('') || '<p class="nm">“이거 팔아 보면 어때?” 같은 생각을 적어 두세요.</p>'}</div>
+      <div class="pjs ideas">${ideas.map(p => pjCard(p, logs)).join('') || `<div class="empty">${face('진혁', 'idea')}<p>“이거 팔아 보면 어때?” 같은 생각을 적어 두세요. 노돈이는 아이디어 폭격기!</p></div>`}</div>
       ${done.length ? `<details class="arch"><summary>🏁 끝난 프로젝트 ${done.length}개</summary><div class="pjs">${done.map(p => pjCard(p, logs)).join('')}</div></details>` : ''}
       <div class="sec-h"><h3>🧾 돈 기록</h3><span class="sp"></span><button type="button" class="ib sm dk" data-tadd="mn">+ 돈 기록</button></div>
-      <div class="ledger">${ledger.map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 's')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${r.memo ? E(r.memo) : '<i class="m">메모 없음</i>'}${pjName(r.p) ? `<small>${pjName(r.p)}</small>` : ''}</span>${cc(r.id)}<b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('') || '<p class="nm">번 돈·쓴 돈을 적으면 목표까지 얼마 남았는지 보여요.</p>'}</div>
+      <div class="ledger">${ledger.map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 'm', r.amt < 0 ? 'oops' : 'money')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${r.memo ? E(r.memo) : '<i class="m">메모 없음</i>'}${pjName(r.p) ? `<small>${pjName(r.p)}</small>` : ''}</span>${cc(r.id)}<b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('') || `<div class="empty">${face('도아', 'money')}<p>번 돈·쓴 돈을 적으면 목표까지 얼마 남았는지 보여요. 노라콩이 돈 냄새를 맡고 있어요.</p></div>`}</div>
     </section>`;
   }
 
@@ -450,7 +490,7 @@
      ========================================================= */
   let qBoth = false;
   function qCard(q, big) {
-    return `<div class="qc${big ? ' big' : ''}" data-tq="${E(q.id)}" style="--c:${colorOf(q.a)};--s:${softOf(q.a)}">
+    return `<div class="qc${big ? ' big' : ''}" data-tq="${E(q.id)}" style="${cv(q.a)}">
       <p class="qc-t">${nl(q.text)}</p>${q.src ? `<p class="qc-s">— ${E(q.src)}</p>` : ''}${q.note ? `<p class="qc-n">${av(q.a, 'xs')} ${E(q.note.slice(0, 140))}</p>` : ''}
       <div class="qc-f">${av(q.a, 's')}<small>${E(q.a)} · ${ago(q.c)}</small><span class="sp"></span>${heart(q.id)}${cc(q.id)}</div></div>`;
   }
@@ -462,9 +502,9 @@
     const total = db.all('qt').length;
     return `<section class="tg quote">
       ${qdayHtml()}
-      <div class="sec-h"><h3>✍️ 우리 명언집 <small>${total}개</small></h3><span class="sp"></span>
+      <div class="sec-h">${av('도아', 'l', 'think')}<h3>우리 명언집 <small>${total}개</small></h3><span class="sp"></span>
         <button type="button" class="ib sm${qBoth ? ' on' : ''}" data-tqboth>❤️❤️ 둘 다 좋아한 것</button><button type="button" class="ib sm" data-trand>🔀 아무거나</button><button type="button" class="ib sm dk" data-tadd="qt">+ 명언 적기</button></div>
-      <div class="qgrid">${qs.map(q => qCard(q)).join('') || `<p class="nm">${total ? '조건에 맞는 명언이 없어요.' : '마음에 남은 문장, 책 한 줄, 서로에게 하고 싶은 말을 적어요. 하트와 댓글로 같이 나눠요.'}</p>`}</div>
+      <div class="qgrid">${qs.map(q => qCard(q)).join('') || `<div class="empty">${face('도아', 'think')}${face('진혁', 'idea')}<p>${total ? '조건에 맞는 명언이 없어요.' : '마음에 남은 문장, 책 한 줄, 서로에게 하고 싶은 말을 적어요. 하트와 댓글로 같이 나눠요.'}</p></div>`}</div>
       ${!m ? '' : `<p class="m" style="margin-top:.8rem">💡 오늘의 명언은 우리 명언집에서 날마다 하나씩 골라 보여 줘요.</p>`}
     </section>`;
   }
@@ -531,7 +571,7 @@
       <label for="t-pdesc">어떤 거예요?</label><textarea id="t-pdesc" name="desc" maxlength="1500" placeholder="무엇을, 누구에게, 어떻게 팔지">${E(p.desc || '')}</textarea>
       <label for="t-pnext">다음 할 일 <span class="hint">— 🗓 단추로 플래너 할 일이 돼요</span></label><input type="text" id="t-pnext" name="next" maxlength="100" value="${E(p.next || '')}" placeholder="예: 샘플 3개 만들어 보기">
       ${acts(isNew ? '' : `data-tdel="${E(p.id)}"`, isNew ? '' : `<button type="button" class="ib" data-tadd="mn|${E(p.id)}">+ 돈 기록</button>`)}</form>
-      ${logs.length ? `<div class="ledger in-dlg"><div class="thr-h">🧾 이 프로젝트 돈 기록 <b>${logs.length}</b> · 합계 <b class="${sum(logs) < 0 ? 'neg' : 'pos'}">${won(sum(logs))}</b></div>${logs.slice(0, 30).map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 's')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${E(r.memo || '')}</span><b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('')}</div>` : ''}
+      ${logs.length ? `<div class="ledger in-dlg"><div class="thr-h">🧾 이 프로젝트 돈 기록 <b>${logs.length}</b> · 합계 <b class="${sum(logs) < 0 ? 'neg' : 'pos'}">${won(sum(logs))}</b></div>${logs.slice(0, 30).map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 'm', r.amt < 0 ? 'oops' : 'money')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${E(r.memo || '')}</span><b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('')}</div>` : ''}
       ${isNew ? '' : threadHtml(p.id)}`);
   }
   function moneyForm(r, pid) {
@@ -556,7 +596,7 @@
   }
   function openQuote(id) {
     const q = db.get(id); if (!q) return;
-    openDlg(`<div class="qview" style="--c:${colorOf(q.a)};--s:${softOf(q.a)}">${qCard(q, 1)}</div>
+    openDlg(`<div class="qview" style="${cv(q.a)}">${qCard(q, 1)}</div>
       ${threadHtml(q.id)}
       <div class="dacts">${q.a === me() ? `<button type="button" class="ib" data-tedit="qt|${E(q.id)}">고치기</button>` : ''}<button type="button" class="ib" data-trand>🔀 다른 거</button><span class="sp"></span><button type="button" class="ib dk" data-close>닫기</button></div>`);
   }
@@ -571,7 +611,7 @@
       if (!v.title) return '다짐을 적어 주세요.';
       if (!v.who) return '누구의 다짐인지 골라 주세요.';
       const r = db.put({ id: id || db.uid('pl'), t: 'pl', who: v.who, icon: v.icon || '🔥', title: v.title, freq: FREQ[v.freq] ? v.freq : 'd', why: v.why, arch: 0 });
-      if (!id) burst(null, null, ['🔥', '💪', '✨']);
+      if (!id) { burst(null, null, ['🔥', '💪', '✨']); nextToast = ['새 다짐을 세웠어요! 💪', W.faceSrc(v.who === BOTH ? (me() || '진혁') : v.who, 'plan')]; }
       return r ? '' : '저장하지 못했어요.';
     },
     rv(f, v, id) {
@@ -596,12 +636,14 @@
       if (!v.d) return '날짜를 골라 주세요.';
       const amt = v.sign === '-' ? -a : a;
       db.put({ id: id || db.uid('mn'), t: 'mn', amt, d: v.d, p: v.p || '', w: v.who || me() || BOTH, memo: v.memo });
-      if (!id && amt > 0) burst(null, null, ['💰', '💸', '🪙', '✨']);
+      const who = W.isSib(v.who) ? v.who : (me() || '진혁');
+      if (!id && amt > 0) { burst(null, null, ['💰', '💸', '🪙', '✨']); nextToast = [`+${won(amt)} 벌었다! 💰`, W.faceSrc(who, 'money')]; }
+      else if (!id) nextToast = [`${won(amt)} 썼어요 — 기록 완료`, W.faceSrc(who, 'oops')];
     },
     qt(f, v, id) {
       if (!v.text) return '문장을 적어 주세요.';
       db.put({ id: id || db.uid('qt'), t: 'qt', text: v.text, src: v.src, note: v.note });
-      if (!id) burst(null, null, ['✍️', '✨', '📖', '💡']);
+      if (!id) { burst(null, null, ['✍️', '✨', '📖', '💡']); nextToast = ['명언을 남겼어요 ✍️', W.faceSrc(me() || '도아', 'idea')]; }
     }
   };
 
@@ -633,7 +675,9 @@
     if (on) {
       const pl = db.get(pid), st = pl ? streak(pl, w).n : 0;
       burst(e.clientX, e.clientY, st && st % 7 === 0 ? ['🏆', '🔥', '🎉', '👑'] : null);
-      if (st >= 3 && pl) W.toast(`🔥 ${pl.title} ${st}${weekly(pl) ? '주' : '일'} 연속!`);
+      const pls = pledgesOf(w), allDone = d === today() && pls.length > 0 && pls.every(p => isCk(p.id, d, w));
+      if (allDone) celebrate(w, `${sib(w).char}, 오늘 다짐 완료! 🎉`);
+      else if (pl) W.toast(st >= 2 ? `${pl.title} ${st}${weekly(pl) ? '주' : '일'} 연속! 🔥` : `${pl.title} 체크! 🔥`, W.faceSrc(w, st >= 7 ? 'great' : 'happy'));
     }
     viewRedraw();
   }
@@ -642,7 +686,7 @@
     const nx = r.status === 'done' ? 'todo' : r.status === 'doing' ? 'done' : 'doing';
     W.post('/admin/opscal/status', { id, status: nx }).then(j => {
       if (!j.ok) { W.toast(j.message || '바꾸지 못했어요'); return; }
-      if (nx === 'done') { burst(e.clientX, e.clientY); W.toast('완료 ✓'); }
+      if (nx === 'done') { burst(e.clientX, e.clientY); W.toast(`‘${r.title}’ 끝! ✓`, W.faceSrc(W.isSib(r.who) ? r.who : (me() || '진혁'), 'great')); }
       viewRedraw();
     });
   }
@@ -653,7 +697,7 @@
     db.put({ id: db.uid('cm'), t: 'cm', ref: 'u:' + w, text: text.slice(0, 200) });
     input.value = '';
     burst(null, null, ['💌', '💖', '✨', '🙌']);
-    W.toast(`${w}에게 응원을 보냈어요 💌`);
+    W.toast(`${w}(${sib(w).char})에게 응원을 보냈어요 💌`, W.faceSrc(me(), 'cool'));
     viewRedraw();
   }
   function edit(spec) {
@@ -738,7 +782,7 @@
     const err = fn(f, v, f.getAttribute('data-tid') || '');
     const box = f.querySelector('.ops-err');
     if (err) { box.textContent = err; box.hidden = false; return; }
-    closeT(); W.toast('저장했어요'); viewRedraw();
+    closeT(); W.toast(nextToast ? nextToast[0] : '저장했어요', nextToast && nextToast[1]); nextToast = null; viewRedraw();
   });
 
   W.T = { draw, add, badges, thread: threadHtml, cc, av, burst };

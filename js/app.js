@@ -20,7 +20,7 @@
   const ME_KEY = 'myhome.me';
   const WHOF_KEY = 'myhome.whoF';
   const VIEW_KEY = 'myhome.view';
-  const APP_VER = '20261203c';
+  const APP_VER = '20261203d';
   /** 저장 서버 주소. 서버가 PIN을 확인하므로 주소가 공개돼도 내용은 열리지 않는다. */
   const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-lVpo55ltoCZupAziQQrs_OeLUhPMM1h98HfJcZhDEX6ZlvoHQFCGyGaA0F9qmF-YKw/exec';
   const PART_MAX = 30000;
@@ -39,11 +39,20 @@
       return true;
     });
   }
-  /** 남매 — 이름 · 첫 글자 · 색 */
+  /** 남매 — 이름 · 캐릭터 · 색. 캐릭터 시트(노돈이=동생, 노라콩=누나) 순서대로 진혁=노돈이, 도아=노라콩.
+      바꾸려면 char·role·key·traits 를 서로 맞바꾸면 된다. color 는 채움색, ink 는 흰 바탕 글자색, soft 는 옅은 바탕 */
   const SIBS = [
-    { name: '진혁', full: '노진혁', ini: '진', color: '#3f7cf4', soft: '#e8f0ff' },
-    { name: '도아', full: '노도아', ini: '도', color: '#ff6b5e', soft: '#ffebe8' }
+    { name: '진혁', full: '노진혁', ini: '진', char: '노돈이', role: '동생', key: 'don', color: '#d4930f', ink: '#9a6400', soft: '#fff1d1',
+      traits: ['실행력 200%', '돈 버는 거에 진심', '아이디어 폭격기', '리스크도 일단 GO!', '누나와 함께라면 떼돈도 가능!'] },
+    { name: '도아', full: '노도아', ini: '도', char: '노라콩', role: '누나', key: 'ra', color: '#a3243b', ink: '#a3243b', soft: '#fbe5e9',
+      traits: ['전략가 & 큰 그림', '사업 기획·운영의 달인', '수익 관리와 리스크 컨트롤', '냉철하지만 동생에겐 한없이 든든', '돈도, 성공도, 동생도 다 챙긴다!'] }
   ];
+  /** 기분 → 캐릭터 표정 파일 (img/chars/{key}-{표정}.webp) */
+  const MOOD = {
+    don: { base: 'base', happy: 'yay', great: 'wow', idea: 'idea', plan: 'focus', cool: 'cool', money: 'money', moved: 'moved', oops: 'oops', angry: 'angry', sad: 'oops' },
+    ra: { base: 'base', happy: 'happy', great: 'love', idea: 'think', plan: 'plan', cool: 'wink', money: 'money', moved: 'moved', oops: 'annoyed', angry: 'annoyed', sad: 'sad' }
+  };
+  const faceSrc = (w, mood) => { const s = SIBS.find(x => x.name === w); return s ? `img/chars/${s.key}-${MOOD[s.key][mood] || 'base'}.webp` : 'img/chars/both.webp'; };
   const BOTH = '같이';
   const WHO = ['진혁', '도아', BOTH];
   const isSib = n => n === '진혁' || n === '도아';
@@ -402,7 +411,7 @@
     const sibOf = n => SIBS.find(x => x.name === n);
     const whoDot = w => {
       if (!w) return '';
-      const sb = sibOf(w), bg = sb ? sb.color : `linear-gradient(135deg,${SIBS[0].color} 50%,${SIBS[1].color} 50%)`;
+      const sb = sibOf(w), bg = sb ? sb.ink : `linear-gradient(135deg,${SIBS[0].ink} 50%,${SIBS[1].ink} 50%)`;
       return `<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${bg};color:#fff;font-size:10px;line-height:18px;text-align:center;font-weight:800;margin-right:5px;vertical-align:1px;">${sb ? sb.ini : '같'}</span>`;
     };
     const mark = { done: '&#10003;', doing: '&#9680;', todo: '&#9675;' };
@@ -504,11 +513,14 @@
     esc, josa,
     session: () => '',
     setAuth: () => {},
-    toast(msg) {
+    /** 알림 — face 를 주면 캐릭터 얼굴과 함께 */
+    toast(msg, face) {
       const t = $('toast'); if (!t) return;
-      t.textContent = msg; t.classList.add('on');
-      clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400);
+      t.innerHTML = (face ? `<img src="${esc(face)}" alt="">` : '') + `<span>${esc(msg)}</span>`;
+      t.classList.toggle('fc', !!face); t.classList.add('on');
+      clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), face ? 2800 : 2400);
     },
+    faceSrc,
     get(p) { try { return Promise.resolve(apiGet(p)); } catch (e) { return Promise.reject(e); } },
     post(p, b) { try { return Promise.resolve(apiPost(p, b)); } catch (e) { return Promise.reject(e); } },
     openSync() { openSyncDlg(); },
@@ -633,7 +645,7 @@
       if (res.got.length || opts.redraw) redraw();
       if (res.got.length) {
         const names = Array.from(new Set(res.got)).filter(isSib);
-        if (names.length) MI.toast(`💌 ${josa(names.join('·'), '이가')} 바꾼 것 ${res.got.length}개를 불러왔어요`);
+        if (names.length) MI.toast(`${josa(names.join('·'), '이가')} 바꾼 것 ${res.got.length}개를 불러왔어요 💌`, faceSrc(names[0], 'cool'));
       }
     } catch (err) {
       failed = true;
@@ -762,13 +774,13 @@
   function renderMe() {
     const b = $('meBtn'); if (!b) return;
     const sb = MI.sib(meName);
-    b.innerHTML = sb ? `<i class="av m" style="--c:${sb.color}">${sb.ini}</i><span>${sb.name}</span>` : '<i class="av m q">?</i><span>누구세요?</span>';
+    b.innerHTML = sb ? `<i class="av m pic" style="--c:${sb.color}"><img src="${faceSrc(sb.name, 'base')}" alt=""></i><span>${sb.name}</span>` : '<i class="av m q">?</i><span>누구세요?</span>';
     b.classList.toggle('need', !sb);
     document.documentElement.setAttribute('data-me', meName || '');
   }
   function openMeDlg() {
     const box = $('me-pick'); if (!box) return;
-    box.innerHTML = SIBS.map(sb => `<button type="button" class="me-o${meName === sb.name ? ' on' : ''}" data-me="${sb.name}" style="--c:${sb.color};--s:${sb.soft}"><i class="av l" style="--c:${sb.color}">${sb.ini}</i><b>${sb.name}</b><small>${sb.full}</small></button>`).join('');
+    box.innerHTML = SIBS.map(sb => `<button type="button" class="me-o${meName === sb.name ? ' on' : ''}" data-me="${sb.name}" style="--c:${sb.color};--ci:${sb.ink};--s:${sb.soft}"><img class="me-body" src="img/chars/${sb.key}-body-front.webp" alt="${sb.char}"><b>${sb.name}</b><small>${sb.char} · ${sb.role}</small><ul>${sb.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul></button>`).join('');
     const n = OPS.items.filter(r => !r.who).length;
     $('me-mig').innerHTML = n && meName ? `<details class="mig"><summary>'누구'가 비어 있는 예전 항목 ${n}개 정리하기</summary><p class="m">같이 쓰기 전에 만든 일정·할 일이에요. <b>내가 만든 것</b>이면 한 번에 내 것으로 정할 수 있어요. 아니면 그대로 두고 하나씩 열어서 바꿔도 돼요.</p><div class="dacts" style="margin-top:.4rem"><button type="button" class="ib" data-mig="${meName}">${n}개 모두 ${meName} 것으로</button><button type="button" class="ib" data-mig="${BOTH}">모두 같이 한 것으로</button></div></details>` : '';
     $('dlg-me').hidden = false;
@@ -779,7 +791,8 @@
       const b = e.target.closest('[data-me]'), m = e.target.closest('[data-mig]');
       if (b) {
         meName = b.getAttribute('data-me'); ME.by = meName; ls(ME_KEY, meName); renderMe(); openMeDlg();
-        MI.toast(`${josa(meName, '으로로')} 정했어요 — 반가워요 👋`); redraw();
+        const sb = MI.sib(meName);
+        MI.toast(`${sb.char} ${josa(meName, '으로로')} 정했어요 — 반가워요 👋`, faceSrc(meName, 'happy')); redraw();
       }
       if (m) {
         const w = m.getAttribute('data-mig'), t = Date.now(); let n = 0;
