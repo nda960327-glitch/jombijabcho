@@ -8,6 +8,8 @@
 - `js/planner.js` — 주간·월간 플래너 화면, 탭 전환 (누구 칸·거르기·댓글 수)
 - `js/together.js` — 🏠 오늘 · 🔥 다짐 · 💰 돈 프로젝트 · ✍️ 명언 · 💬 댓글 · ❤️ 하트 · 📣 새 소식
 - 저장: localStorage `myhome.v1` + 구글 Apps Script(`tools/apps-script.gs`, PIN — 둘이 같은 PIN). 시트 `MY_설정` 탭
+  - 공개 저장소라 `tools/apps-script.gs` 의 PIN·SHEET_ID 는 비워 둠. 배포본(script.google.com)에만 실제 값을 넣는다. 파일 맨 위에 바꾸는 순서가 있다
+  - 서버는 `ops`·`sib` 칸만 저장·반환한다(다른 칸은 받아도 버림)
   - 플래너 항목은 `ops_0…`, 남매 기능 기록은 `sib_0…` 에 3만 자씩 (서버가 4만 자 넘는 칸을 다시 못 읽기 때문)
   - 시트·기기에 남기는 건 `ops`·`sib`·`savedAt` 뿐. 예전 개인 데이터(예전 대시보드·사람 관리 crm·체중 등)는 2026-12-03 구글 드라이브 사본으로 백업한 뒤 지웠고, 앱이 다시 올리지 않는다(`dropOld`/`hasOld`)
 - 미리보기: `node .claude/serve.js` → http://localhost:8788
