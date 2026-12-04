@@ -293,7 +293,7 @@ const ease=(e)=>{const k=1.7;e=clamp(e);return 1+(k+1)*Math.pow(e-1,3)+k*Math.po
 /* ---------- AI로 그린 캐릭터 그림(스프라이트) ---------- */
 const SPR_KEYS=["basic","blink","talk","happy","joy","wow","money","wink","angry","tears","panic","smirk","idea","letdown","sleepy","kiss","tongue"];
 const SHOW_BODY=false;   // 몸통 그림 표시 여부
-const SPR_META={nodon:{dir:"boy",eye:[360,412],eyeD:240,eyeK:1.15,bodyK:3.3,neck:[360,3],neckY:1.2},norakong:{dir:"girl",eye:[355,375],eyeD:220,eyeK:1.12,bodyK:3.1,neck:[360,3],neckY:.95}};
+const SPR_META={nodon:{dir:"boy",eye:[360,412],eyeD:240,eyeK:1.5,dy:.28,bodyK:3.3,neck:[360,3],neckY:1.2},norakong:{dir:"girl",eye:[355,375],eyeD:220,eyeK:1.6,dy:.5,bodyK:3.1,neck:[360,3],neckY:.95}};
 const SPR={};
 for(const k of ORDER){
   const M=SPR_META[k]; SPR[k]={img:{},body:new Image()};
@@ -340,6 +340,7 @@ function drawSpriteChar(c,k,F,X,t,now,dt){
   const p=face.pop, pop=1+.11*Math.sin(p*Math.PI)*p;
   c.save();
   c.translate(F.x+yaw*F.s*.22,F.y); c.rotate(F.ang+Math.sin(t*1.7)*.015);
+  c.translate(0,M.dy*F.s);                            // 캐릭터 얼굴을 조금 아래로: 내 턱까지 덮이게
   c.scale(sx*pop*(1-.03*F.mo),pop*(1+.05*F.mo));
   const draw=(im,a)=>{if(!imgOk(im)||a<=0)return;c.globalAlpha=a;c.drawImage(im,-M.eye[0]*sc,-M.eye[1]*sc,im.naturalWidth*sc,im.naturalHeight*sc)};
   if(face.fade<1) draw(S.img[face.prev],1);
@@ -942,7 +943,7 @@ function drawBody(c,C,F,t,b){
 function emitEffects(C,X,F,dt){
   for(const k in clock) clock[k]-=dt;
   const s=F.s, up={x:Math.sin(F.ang),y:-Math.cos(F.ang)}, rt={x:Math.cos(F.ang),y:Math.sin(F.ang)};
-  const top=toScreen(F,0,-1.9), eyes=toScreen(F,0,.1);
+  const top=toScreen(F,0,-2.4), eyes=toScreen(F,0,.3);
   if(X.money&&clock.coin<=0){       // 돈 발견 / 돈냄새: 동전이 쏟아짐
     clock.coin=.06;
     emit("coin",add(top,mul(rt,s*rnd(-1.5,1.5))),add(mul(up,s*rnd(2.2,3.4)),mul(rt,s*rnd(-1.8,1.8))),1.8,s*rnd(.15,.22),s);
