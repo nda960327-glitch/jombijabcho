@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="노씨 남매 ND 로고">
+  <title>노씨 남매 — ND (노돌콩 · 노돈이)</title>
+  <defs>
+    <linearGradient id="nd-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3283f"/><stop offset="1" stop-color="#7c1629"/></linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="45" fill="url(#nd-bg)"/>
+  <!-- N(골드)의 오른쪽 기둥을 D(아이보리)가 같이 쓴다 — 둘이 붙어 있는 남매 -->
+  <g transform="translate(-6 0)" fill="none" stroke-width="22">
+    <path d="M112 48H124A52 52 0 0 1 124 152H112" stroke="#fff4ec"/>
+    <path d="M36 152V48L112 152V48" stroke="#ffc23d" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

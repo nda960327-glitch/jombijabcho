@@ -3,8 +3,10 @@
 진혁 & 도아가 같이 쓰는 놀이터 — 주간 플래너 + 다짐·응원 + 돈 만들기 프로젝트 + 명언 (단일 페이지, GitHub Pages).
 주간·월간 플래너는 mindinside.kr/blog/ops '운영팀 플래너' 화면을 옮겨 온 것 (hongcbt `opsplanner.js` · `opscal.js`).
 
-- `index.html` / `css/style.css` — 화면·스타일. 캐릭터: 진혁=노돈이(동생·골드), 도아=노라콩(누나·버건디), 같이=갈색
-- `img/chars/` — 캐릭터 시트에서 잘라 낸 그림: 표정 20개(`don-*`·`ra-*`), 전신 10개(`*-body-*`), 둘이 함께(`duo-*`·`both`), 큰 그림(`hero`). 기분→표정 대응은 `js/app.js` 의 `MOOD`, 사람↔캐릭터 대응은 `SIBS`
+- `index.html` / `css/style.css` — 화면·스타일. 캐릭터: 진혁=노돌콩(동생·골드), 도아=노돈이(누나·버건디), 같이=갈색
+- `img/logo.svg` — ND 로고(골드 N + 아이보리 D, 버건디 바탕). 앱 아이콘·파비콘·카톡 미리보기(`og.jpg`)는 `bash tools/make-icons.sh` 로 다시 뽑는다
+- `img/chars/` — 캐릭터 시트에서 잘라 낸 그림: 표정 20개(`don-*`=진혁·`ra-*`=도아), 전신 10개(`*-body-*`), 둘이 함께(`duo-*`·`both`), 큰 그림(`hero`). 기분→표정 대응은 `js/app.js` 의 `MOOD`, 사람↔캐릭터 대응은 `SIBS`
+- 앱으로 설치(PWA): `manifest.json` + `sw.js`(인터넷이 잠깐 끊겨도 열림 — `VER` 은 `APP_VER` 과 같이 올린다) + `js/pwa.js`(설치 카드·기기별 설치 안내·안드로이드 '뒤로'로 창 닫기)
 - `js/app.js` — 저장·동기화(둘이 고쳐도 항목마다 합침) + 플래너 서버(`/admin/opscal…`)를 브라우저 안에서 흉내 내는 로컬 창구 + 주간 마감 보고
 - `js/planner.js` — 주간·월간 플래너 화면, 탭 전환 (누구 칸·거르기·댓글 수)
 - `js/together.js` — 🏠 오늘 · 🔥 다짐 · 💰 돈 프로젝트 · ✍️ 명언 · 💬 댓글 · ❤️ 하트 · 📣 새 소식

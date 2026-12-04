@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>아이콘 뽑기</title>
+<!-- 로고(img/logo.svg · 글자만 img/nd.svg)로 앱 아이콘·파비콘·카톡 미리보기 그림을 찍는 틀.
+     tools/make-icons.sh 가 크롬 headless 로 #any #mask #apple #fav #og 를 찍는다 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:transparent}
+.v{display:none}
+.sq{position:fixed;inset:0;place-items:center;overflow:hidden}
+.sq img{display:block}
+.wine{background:linear-gradient(135deg,#b3283f,#7c1629)}
+#any img,#fav img{width:100vw}
+#mask img{width:77vw}          /* 안드로이드가 동그랗게 잘라도 남는 가운데 80% 안에 */
+#apple img{width:96vw}
+/* 카톡·문자 미리보기 1200×630 */
+#og{position:fixed;inset:0;align-items:center;gap:56px;padding:0 70px 0 80px;font-family:'Jua',sans-serif;color:#3b2a20;
+ background:radial-gradient(circle at 22% 50%,#fff 0,rgba(255,255,255,0) 45%),linear-gradient(150deg,#fff3dc,#fff4ec 50%,#ffe4ea)}
+#og:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#f1dccb 2.2px,transparent 2.6px);background-size:34px 34px;opacity:.6;z-index:-1}
+#og img{width:330px;flex:none;filter:drop-shadow(0 18px 30px rgba(124,22,41,.28))}
+#og .k{font-size:34px;color:#8b7a6c;margin-bottom:8px;white-space:nowrap}
+#og .t{font-size:112px;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+#og .t .c1{color:#9a6400}#og .t .c2{color:#a3243b}
+#og .u{margin-top:24px;font-size:31px;color:#6b5a4c;white-space:nowrap}
+:target{display:grid}#og:target{display:flex}
+</style></head>
+<body>
+<div class="v sq" id="any"><img src="../img/logo.svg" alt=""></div>
+<div class="v sq wine" id="mask"><img src="../img/nd.svg" alt=""></div>
+<div class="v sq wine" id="apple"><img src="../img/nd.svg" alt=""></div>
+<div class="v sq" id="fav"><img src="../img/logo.svg" alt=""></div>
+<div class="v" id="og"><img src="../img/logo.svg" alt="">
+  <div><div class="k">노돌콩 &amp; 노돈이 · 돈도 의리도 둘 다!</div>
+  <div class="t"><span class="c1">노씨</span> <span class="c2">남매</span><br>프로젝트</div>
+  <div class="u">계획 · 다짐 · 돈 프로젝트 · 명언, 둘이 같이</div></div>
+</div>
+</body></html>

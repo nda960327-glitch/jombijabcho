@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true">
+  <!-- N(골드)의 오른쪽 기둥을 D(아이보리)가 같이 쓴다 — 둘이 붙어 있는 남매 -->
+  <g transform="translate(-6 0)" fill="none" stroke-width="22">
+    <path d="M112 48H124A52 52 0 0 1 124 152H112" stroke="#fff4ec"/>
+    <path d="M36 152V48L112 152V48" stroke="#ffc23d" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

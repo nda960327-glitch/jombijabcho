@@ -20,7 +20,7 @@
   const ME_KEY = 'myhome.me';
   const WHOF_KEY = 'myhome.whoF';
   const VIEW_KEY = 'myhome.view';
-  const APP_VER = '20261203d';
+  const APP_VER = '20261204a';
   /** 저장 서버 주소. 서버가 PIN을 확인하므로 주소가 공개돼도 내용은 열리지 않는다. */
   const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-lVpo55ltoCZupAziQQrs_OeLUhPMM1h98HfJcZhDEX6ZlvoHQFCGyGaA0F9qmF-YKw/exec';
   const PART_MAX = 30000;
@@ -39,12 +39,13 @@
       return true;
     });
   }
-  /** 남매 — 이름 · 캐릭터 · 색. 캐릭터 시트(노돈이=동생, 노라콩=누나) 순서대로 진혁=노돈이, 도아=노라콩.
-      바꾸려면 char·role·key·traits 를 서로 맞바꾸면 된다. color 는 채움색, ink 는 흰 바탕 글자색, soft 는 옅은 바탕 */
+  /** 남매 — 이름 · 캐릭터 · 색. 진혁=노돌콩(동생 · 고글 쓴 다람쥐 · 골드), 도아=노돈이(누나 · 리본 단 다람쥐 · 버건디).
+      캐릭터 이름은 사용자가 정해 준 것(2026-12-04) — 시트 이름표(노돈이·노라콩)와 다르다. 그림 파일 이름(key: don-* = 진혁, ra-* = 도아)은 시트 때 그대로.
+      color 는 채움색, ink 는 흰 바탕 글자색, soft 는 옅은 바탕 */
   const SIBS = [
-    { name: '진혁', full: '노진혁', ini: '진', char: '노돈이', role: '동생', key: 'don', color: '#d4930f', ink: '#9a6400', soft: '#fff1d1',
+    { name: '진혁', full: '노진혁', ini: '진', char: '노돌콩', role: '동생', key: 'don', color: '#d4930f', ink: '#9a6400', soft: '#fff1d1',
       traits: ['실행력 200%', '돈 버는 거에 진심', '아이디어 폭격기', '리스크도 일단 GO!', '누나와 함께라면 떼돈도 가능!'] },
-    { name: '도아', full: '노도아', ini: '도', char: '노라콩', role: '누나', key: 'ra', color: '#a3243b', ink: '#a3243b', soft: '#fbe5e9',
+    { name: '도아', full: '노도아', ini: '도', char: '노돈이', role: '누나', key: 'ra', color: '#a3243b', ink: '#a3243b', soft: '#fbe5e9',
       traits: ['전략가 & 큰 그림', '사업 기획·운영의 달인', '수익 관리와 리스크 컨트롤', '냉철하지만 동생에겐 한없이 든든', '돈도, 성공도, 동생도 다 챙긴다!'] }
   ];
   /** 기분 → 캐릭터 표정 파일 (img/chars/{key}-{표정}.webp) */

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="manifest" href="manifest.json?v=20261203d">
-<link rel="apple-touch-icon" href="img/icon-192.png?v=20261203d">
-<link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png?v=20261203d">
-<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png?v=20261203d">
+<link rel="manifest" href="manifest.json?v=20261204a">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=20261204a">
+<link rel="icon" type="image/svg+xml" href="img/favicon.svg?v=20261204a">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png?v=20261204a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,12 +15,22 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff4ec">
 <title>노씨 남매 프로젝트</title>
+<meta name="description" content="노돌콩(진혁) & 노돈이(도아) — 같이 계획하고, 다짐하고, 돈 벌고, 명언 나누는 남매 놀이터">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="노씨 남매 프로젝트">
+<meta property="og:title" content="노씨 남매 프로젝트">
+<meta property="og:description" content="노돌콩 & 노돈이 · 돈도 의리도 둘 다! 폰에 앱으로 깔아 두고 같이 써요">
+<meta property="og:url" content="https://project27.kr/">
+<meta property="og:image" content="https://project27.kr/img/og.jpg?v=20261204a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261203d">
+<link rel="stylesheet" href="css/style.css?v=20261204a">
 </head>
 <body>
 
@@ -28,8 +38,8 @@
 <div id="ops-main">
   <header class="top">
     <div class="brand">
-      <span class="logo2" aria-hidden="true"><img src="img/chars/don-yay.webp" alt="" width="72" height="72"><img src="img/chars/ra-wink.webp" alt="" width="72" height="72"></span>
-      <div><div class="kick">노돈이 &amp; 노라콩 · 돈도 의리도 둘 다!</div><h1><span class="c1">노씨</span> <span class="c2">남매</span> 프로젝트</h1></div>
+      <img class="logo" src="img/logo.svg?v=20261204a" alt="" width="56" height="56">
+      <div><div class="kick">노돌콩 &amp; 노돈이 · 돈도 의리도 둘 다!</div><h1><span class="c1">노씨</span> <span class="c2">남매</span> 프로젝트</h1></div>
     </div>
     <div class="hd-r">
       <a class="sync-badge" href="ar/" title="AR 얼굴 필터 (노돌콩·노돈이)" style="text-decoration:none;color:inherit">📸<span> AR 필터</span></a>
@@ -57,7 +67,7 @@
     <span class="tools"><button type="button" class="tl" data-a="people">분류·형광펜 색</button><button type="button" class="tl" data-a="done">지금까지 한 일</button><button type="button" class="tl" data-a="mail">주간 마감 보고</button><button type="button" class="tl" data-a="carry">못 한 일 이번 주로</button><button type="button" class="tl" data-a="print">인쇄</button></span></div>
   <main id="ops-view"></main>
   <div class="parade" aria-hidden="true"><img src="img/chars/don-body-side.webp" alt="" class="flip" loading="lazy"><span>💰</span><img src="img/chars/ra-body-side.webp" alt="" loading="lazy"></div>
-  <p class="foot"><a href="#" data-a="sync">☁️ 동기화 · 내보내기</a> <span class="pl-only">· 끌어서 다른 날로 옮길 수 있어요(반복 일정 빼고).</span> · 백지장도 맞들면 낫다 💙❤️</p>
+  <p class="foot"><a href="#" data-app="open" class="app-only">📲 앱 설치</a><span class="app-only"> · </span><a href="#" data-a="sync">☁️ 동기화 · 내보내기</a> <span class="pl-only">· 끌어서 다른 날로 옮길 수 있어요(반복 일정 빼고).</span> · 백지장도 맞들면 낫다 💙❤️</p>
 </div>
 
 <div class="dlg" id="dlg-item" hidden><div class="box">
@@ -124,19 +134,27 @@
   <p class="meta" id="syncVer"></p>
 </div></div>
 <div class="dlg" id="dlg-me" hidden><div class="box">
-  <h3>이 기기는 누구 거예요? 👋</h3><p class="m">우리는 노씨 남매! — 진혁은 <b>노돈이(동생)</b>, 도아는 <b>노라콩(누나)</b>이에요.</p>
+  <h3>이 기기는 누구 거예요? 👋</h3><p class="m">우리는 노씨 남매! — 진혁은 <b>노돌콩(동생)</b>, 도아는 <b>노돈이(누나)</b>예요.</p>
   <p class="m">고르면 내가 쓴 일정·다짐·댓글에 이름이 붙고, 상대가 한 일이 '새 소식'에 떠요. 언제든 위 오른쪽 동그라미를 눌러 바꿀 수 있어요.</p>
   <div class="me-pick" id="me-pick"></div>
   <div id="me-mig"></div>
   <div class="dacts"><span class="sp"></span><button type="button" class="ib dk" data-close>닫기</button></div>
 </div></div>
 <div class="dlg" id="dlg-t" hidden><div class="box" id="t-box"></div></div>
+<div class="dlg" id="dlg-app" hidden><div class="box">
+  <img class="dlg-logo" src="img/logo.svg?v=20261204a" alt="" width="84" height="84">
+  <h3>📲 노씨 남매를 앱으로</h3>
+  <p class="m">홈 화면에 <b>ND</b> 아이콘이 생기고, 주소창 없이 앱처럼 열려요. 인터넷이 잠깐 끊겨도 마지막 화면이 보여요. 진혁·도아 폰에 한 번씩 해 주세요.</p>
+  <div id="app-how"></div>
+  <div class="dacts"><span class="sp"></span><button type="button" class="ib" data-close>닫기</button><button type="button" class="ib dk" id="app-go" data-app="go" hidden>지금 설치</button></div>
+</div></div>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261203d"></script>
-<script src="js/together.js?v=20261203d"></script>
-<script src="js/planner.js?v=20261203d"></script>
+<script src="js/app.js?v=20261204a"></script>
+<script src="js/pwa.js?v=20261204a"></script>
+<script src="js/together.js?v=20261204a"></script>
+<script src="js/planner.js?v=20261204a"></script>
 </body>
 </html>

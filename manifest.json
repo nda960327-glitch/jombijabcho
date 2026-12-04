@@ -1,29 +1,31 @@
 {
+  "id": "/",
   "name": "노씨 남매 프로젝트",
   "short_name": "노씨 남매",
-  "description": "노돈이(진혁) & 노라콩(도아) — 같이 계획하고, 다짐하고, 돈 벌고, 명언 나누는 남매 놀이터",
+  "description": "노돌콩(진혁) & 노돈이(도아) — 같이 계획하고, 다짐하고, 돈 벌고, 명언 나누는 남매 놀이터",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fff4ec",
   "theme_color": "#fff4ec",
   "lang": "ko",
+  "dir": "ltr",
+  "categories": ["productivity", "lifestyle"],
   "icons": [
-    {
-      "src": "img/icon-192.png?v=20261203d",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "img/icon-512.png?v=20261203d",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "img/icon-maskable-512.png?v=20261203d",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "img/icon-192.png?v=20261204a", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png?v=20261204a", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-192.png?v=20261204a", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icon-maskable-512.png?v=20261204a", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/favicon.svg?v=20261204a", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "오늘", "short_name": "오늘", "description": "둘의 오늘 카드·새 소식", "url": "./?view=home",
+      "icons": [{ "src": "img/sc-home.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "다짐 체크", "short_name": "다짐", "description": "오늘 다짐 체크하기", "url": "./?view=pledge",
+      "icons": [{ "src": "img/sc-pledge.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "돈 프로젝트", "short_name": "돈", "description": "목표·순수익·돈 기록", "url": "./?view=money",
+      "icons": [{ "src": "img/sc-money.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "명언", "short_name": "명언", "description": "명언 적고 나누기", "url": "./?view=quote",
+      "icons": [{ "src": "img/sc-quote.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] }
   ]
 }

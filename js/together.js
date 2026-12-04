@@ -50,7 +50,7 @@
     if (w === BOTH) return size === 'm' || size === 'l' ? `<i class="${cls} pic both" title="같이"><img src="img/chars/both.webp" alt="" loading="lazy" decoding="async"></i>` : `<i class="${cls} both" title="같이">같</i>`;
     return '';
   }
-  /** 캐릭터 말풍선 — 노돈이는 실행파, 노라콩은 전략가 (캐릭터 시트 성격) */
+  /** 캐릭터 말풍선 — 진혁(노돌콩)은 실행파, 도아(노돈이)는 전략가 (캐릭터 시트 성격). 키는 그림 파일 이름 */
   const LINES = {
     don: { base: '오늘도 일단 GO! 🔥', happy: '좋았어, 이대로 쭉!', great: '대박! 오늘 다 끝냈다 🎉', money: '돈 발견! 오늘 벌었다 💰', moved: '누나 응원 받았다… 감동 🥹', oops: '헉, 밀린 일! 지금 바로 GO!', idea: '아이디어 폭격 준비 완료 💡', sad: '아직 0개… 딱 하나만 하자!' },
     ra: { base: '계획대로 가 보자 📋', happy: '음, 아주 좋아 ☺️', great: '완벽해! 오늘도 해냈다 💕', money: '돈 냄새가 나는데? 💸', moved: '동생 응원에 힘난다 🥹', oops: '밀린 일… 정리부터 하자 😤', idea: '큰 그림부터 그려 볼까? 🤔', sad: '오늘은 좀 아쉽네… 내일은 꼭!' }
@@ -358,7 +358,7 @@
   function scoreHtml(mon) {
     const sc = SIBS.map(s => ({ s, v: score(s.name, mon) })), mx = Math.max(1, ...sc.map(x => x.v.total));
     const top = sc[0].v.total === sc[1].v.total ? null : (sc[0].v.total > sc[1].v.total ? sc[0] : sc[1]);
-    // 앞선 사람은 대박 얼굴, 뒤진 사람은 집중(노돈이)·계획 중(노라콩), 같으면 둘 다 신남, 둘 다 0이면 기본
+    // 앞선 사람은 대박 얼굴, 뒤진 사람은 집중(노돌콩)·계획 중(노돈이), 같으면 둘 다 신남, 둘 다 0이면 기본
     const md = x => !sc[0].v.total && !sc[1].v.total ? 'base' : !top ? 'happy' : top === x ? 'great' : 'plan';
     return `<div class="card score"><div class="ck-k">🏆 이번 주 남매 점수판 <small>할 일 2 · 다짐 2 · 명언 2 · 댓글 1 · 돈 기록 1</small></div>
       ${sc.map(x => `<div class="sc-r" style="${cv(x.s.name)}">${av(x.s.name, 'l', md(x))}<div class="sc-b"><div class="sc-l"><b>${x.s.name}</b>${top && top === x && x.v.total ? ' <span class="mvp">👑 MVP</span>' : ''}<span>✅${x.v.done} 🔥${x.v.cks} ✍️${x.v.qts} 💬${x.v.talk} 💰${x.v.mny}</span></div><div class="bar-p"><i style="width:${(x.v.total / mx * 100).toFixed(1)}%"></i></div></div><b class="sc-n">${x.v.total}<small>점</small></b></div>`).join('')}
@@ -375,7 +375,8 @@
     return `<section class="tg home">
       <div class="hello"><div class="hello-t"><small>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</small><h2>${m ? J(m, '아야') + ', ' : ''}${greet()}</h2>${mottoHtml()}
           <ul class="tagline"><li>돈을 벌고, 키우고, 불리고!</li><li>함께 성장하는 사업 파트너!</li><li>의좋은 남매, 돈도 의리도 둘 다!</li></ul></div>
-        <figure class="hero"><img src="img/chars/hero.webp" alt="노돈이(동생)와 노라콩(누나)" width="958" height="504" decoding="async"><figcaption><span style="${cv('진혁')}">노돈이 · 진혁</span><span style="${cv('도아')}">노라콩 · 도아</span></figcaption></figure></div>
+        <figure class="hero"><img src="img/chars/hero.webp" alt="${SIBS.map(s => s.char + '(' + s.role + ')').join(', ')}" width="958" height="504" decoding="async"><figcaption>${SIBS.map(s => `<span style="${cv(s.name)}">${s.char} · ${s.name}</span>`).join('')}</figcaption></figure></div>
+      ${W.app ? W.app.card() : ''}
       ${qdayHtml()}
       <div class="duo">${SIBS.map(s => duoCard(s.name)).join('')}</div>
       <div class="row2">${moneyMini()}${scoreHtml(monOf(t))}</div>
@@ -409,7 +410,7 @@
     const m = me(), pls = pledgesOf(w, true), canAdd = w === BOTH ? !!m : m === w;
     const title = w === BOTH ? '같이 하는 다짐' : w + '의 다짐', s = sib(w);
     const md = w === BOTH ? 'base' : pls.length && pls.every(p => isCk(p.id, today(), w)) ? 'great' : pls.some(p => isCk(p.id, today(), w)) ? 'happy' : 'plan';
-    return `<div class="pcol" style="${cv(w)}"><div class="pcol-h">${av(w, 'l', md)}<h3>${title}${s ? `<small>${s.char}</small>` : '<small>노돈이 & 노라콩</small>'}</h3>${canAdd ? `<button type="button" class="ib sm" data-tadd="pl|${w}">+ 다짐</button>` : ''}</div>
+    return `<div class="pcol" style="${cv(w)}"><div class="pcol-h">${av(w, 'l', md)}<h3>${title}${s ? `<small>${s.char}</small>` : '<small>' + SIBS.map(x => x.char).join(' & ') + '</small>'}</h3>${canAdd ? `<button type="button" class="ib sm" data-tadd="pl|${w}">+ 다짐</button>` : ''}</div>
       ${pls.map(p => plRow(p, mon)).join('') || `<div class="empty">${w === BOTH ? face('진혁', 'idea') + face('도아', 'plan') : face(w, canAdd ? 'idea' : 'base')}<p>${w === BOTH ? '둘이 같이 지킬 약속을 세워 봐요. 예: 일요일 저녁 돈 회의' : canAdd ? '첫 다짐을 세워 볼까요?' : '아직 세운 다짐이 없어요. 응원으로 꼬셔 보세요 😉'}</p></div>`}</div>`;
   }
   function rvCard(w, mon) {
@@ -478,10 +479,10 @@
       <div class="sec-h"><h3>🏃 진행 중인 프로젝트</h3><span class="sp"></span><button type="button" class="ib sm" data-tadd="pj|doing">+ 프로젝트</button><button type="button" class="ib sm dk" data-tadd="mn">+ 돈 기록</button></div>
       <div class="pjs">${doing.map(p => pjCard(p, logs)).join('') || `<div class="empty">${face('진혁', 'cool')}<p>진행 중인 프로젝트가 없어요. 아이디어 창고에서 하나 시작해 볼까요?</p></div>`}</div>
       <div class="sec-h"><h3>💡 아이디어 창고 <small>떠오르면 일단 적고, 하트로 투표</small></h3><span class="sp"></span><button type="button" class="ib sm" data-tadd="pj|idea">+ 아이디어</button></div>
-      <div class="pjs ideas">${ideas.map(p => pjCard(p, logs)).join('') || `<div class="empty">${face('진혁', 'idea')}<p>“이거 팔아 보면 어때?” 같은 생각을 적어 두세요. 노돈이는 아이디어 폭격기!</p></div>`}</div>
+      <div class="pjs ideas">${ideas.map(p => pjCard(p, logs)).join('') || `<div class="empty">${face('진혁', 'idea')}<p>“이거 팔아 보면 어때?” 같은 생각을 적어 두세요. ${J(sib('진혁').char, '은는')} 아이디어 폭격기!</p></div>`}</div>
       ${done.length ? `<details class="arch"><summary>🏁 끝난 프로젝트 ${done.length}개</summary><div class="pjs">${done.map(p => pjCard(p, logs)).join('')}</div></details>` : ''}
       <div class="sec-h"><h3>🧾 돈 기록</h3><span class="sp"></span><button type="button" class="ib sm dk" data-tadd="mn">+ 돈 기록</button></div>
-      <div class="ledger">${ledger.map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 'm', r.amt < 0 ? 'oops' : 'money')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${r.memo ? E(r.memo) : '<i class="m">메모 없음</i>'}${pjName(r.p) ? `<small>${pjName(r.p)}</small>` : ''}</span>${cc(r.id)}<b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('') || `<div class="empty">${face('도아', 'money')}<p>번 돈·쓴 돈을 적으면 목표까지 얼마 남았는지 보여요. 노라콩이 돈 냄새를 맡고 있어요.</p></div>`}</div>
+      <div class="ledger">${ledger.map(r => `<div class="lg-r" data-tmn="${E(r.id)}">${av(r.w, 'm', r.amt < 0 ? 'oops' : 'money')}<span class="lg-d">${E(lab(r.d))}</span><span class="lg-x">${r.memo ? E(r.memo) : '<i class="m">메모 없음</i>'}${pjName(r.p) ? `<small>${pjName(r.p)}</small>` : ''}</span>${cc(r.id)}<b class="${r.amt < 0 ? 'neg' : 'pos'}">${r.amt >= 0 ? '+' : ''}${won(r.amt)}</b></div>`).join('') || `<div class="empty">${face('도아', 'money')}<p>번 돈·쓴 돈을 적으면 목표까지 얼마 남았는지 보여요. ${J(sib('도아').char, '이가')} 돈 냄새를 맡고 있어요.</p></div>`}</div>
     </section>`;
   }
 
