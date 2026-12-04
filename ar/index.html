@@ -696,16 +696,31 @@ async function useSource(el,isCamera){
   if(!running){running=true;requestAnimationFrame(loop)}
 }
 
-/* 캔버스 크기 맞추기 (카메라·파일 모두 원본 전체 사용) */
-const VC={sx:0,sy:0,sw:1,sh:1,vw:1,vh:1};
+/* 캔버스 크기 맞추기
+   - 폰 세로 화면 + 카메라: 결과 화면(사진·녹화)도 세로. 카메라 영상이 가로로 와도 너무 확대하지 않고,
+     남는 위아래는 흐린 배경으로 채움
+   - 그 외(PC, 파일): 원본 전체 사용 */
+const VC={sx:0,sy:0,sw:1,sh:1,vw:1,vh:1,dx:0,dy:0,dw:1,dh:1,fill:false};
+const bgC=document.createElement("canvas"); bgC.width=36; bgC.height=64; const bgX=bgC.getContext("2d");
 function fitCanvas(){
   if(!source) return;
   const w=source.videoWidth||source.naturalWidth, h=source.videoHeight||source.naturalHeight;
-  // 카메라 화면은 자르지 않고 전체를 보여 줌: 화면 비율과 많이 다르면(세로 폰 + 가로 카메라) 위아래를 비워서 다 보이게
-  const sx=0,sy=0,sw=w,sh=h, ar=innerWidth/innerHeight, va=w/(h||1);
-  canvas.classList.toggle("contain",!mirror||va/ar>1.25||ar/va>1.25);
-  Object.assign(VC,{sx,sy,sw,sh,vw:w,vh:h});
-  const k=Math.min(1,1280/Math.max(sw,sh)), cw=Math.round(sw*k), ch=Math.round(sh*k);
+  if(!w||!h) return;
+  const portraitCam = mirror && innerHeight>innerWidth*1.1;
+  let cw,ch;
+  if(portraitCam){
+    const ca=Math.min(.75,Math.max(9/20,innerWidth/innerHeight));     // 세로 비율 (화면 비율, 9:20~3:4)
+    ch=1280; cw=Math.round(ch*ca/2)*2;
+  }else{
+    const k=Math.min(1,1280/Math.max(w,h)); cw=Math.round(w*k); ch=Math.round(h*k);
+  }
+  // 영상 배치: 전체가 보이는 크기에서 최대 15%까지만 확대(너무 가까워 보이지 않게), 넘치는 쪽만 살짝 자름
+  const sC=Math.min(cw/w,ch/h), sV=Math.max(cw/w,ch/h), s=Math.min(sV,sC*1.15);
+  let sx=0,sy=0,sw=w,sh=h,dx,dy,dw=w*s,dh=h*s;
+  if(dw>cw){sw=cw/s;sx=(w-sw)/2;dw=cw} dx=(cw-dw)/2;
+  if(dh>ch){sh=ch/s;sy=(h-sh)/2;dh=ch} dy=(ch-dh)/2;
+  Object.assign(VC,{sx,sy,sw,sh,vw:w,vh:h,dx,dy,dw,dh,fill:dx>1||dy>1});
+  canvas.classList.toggle("contain",!mirror||portraitCam||Math.abs(Math.log((cw/ch)/(innerWidth/innerHeight)))>.22);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;smLm=null;P=null;pose=null}
 }
 addEventListener("resize",()=>{clearTimeout(fitCanvas.t);fitCanvas.t=setTimeout(fitCanvas,250)});
@@ -748,7 +763,13 @@ function step(now,dt){
   ctx.save();
   if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
   if(VC.vw!==(source.videoWidth||source.naturalWidth)||VC.vh!==(source.videoHeight||source.naturalHeight)) fitCanvas();
-  ctx.drawImage(source,VC.sx,VC.sy,VC.sw,VC.sh,0,0,W,H);
+  if(VC.fill){   // 남는 칸은 같은 영상을 크게 흐리게 깔아서 채움
+    const bs=Math.max(36/VC.vw,64/VC.vh);
+    bgX.drawImage(source,(36-VC.vw*bs)/2,(64-VC.vh*bs)/2,VC.vw*bs,VC.vh*bs);
+    ctx.imageSmoothingQuality="high"; ctx.drawImage(bgC,0,0,W,H);
+    ctx.fillStyle="rgba(0,0,0,.42)"; ctx.fillRect(0,0,W,H);
+  }
+  ctx.drawImage(source,VC.sx,VC.sy,VC.sw,VC.sh,VC.dx,VC.dy,VC.dw,VC.dh);
   ctx.restore();
 
   if(hasFace){
@@ -787,7 +808,7 @@ function ingest(lms, cats, W, H){
   const a=clamp(0.35+motion*6,0.35,0.85);
   for(let i=0;i<n;i++){smLm[i*2]+= (lms[i].x-smLm[i*2])*a; smLm[i*2+1]+=(lms[i].y-smLm[i*2+1])*a}
   P=new Array(n);
-  const ax=VC.vw/VC.sw*W, bx=VC.sx/VC.sw*W, ay=VC.vh/VC.sh*H, by=VC.sy/VC.sh*H;   // 원본 영상 좌표 → 잘린 캔버스 좌표
+  const ax=VC.vw/VC.sw*VC.dw, bx=VC.sx/VC.sw*VC.dw-VC.dx, ay=VC.vh/VC.sh*VC.dh, by=VC.sy/VC.sh*VC.dh-VC.dy;   // 원본 영상 좌표 → 캔버스 좌표
   for(let i=0;i<n;i++){const x=smLm[i*2]*ax-bx;P[i]={x:mirror?W-x:x,y:smLm[i*2+1]*ay-by}}
   for(const c of cats){const prev=B[c.categoryName]??c.score;B[c.categoryName]=prev+(c.score-prev)*0.55}
 }
