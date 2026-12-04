@@ -214,7 +214,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
         <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요.</p>
+      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-e</span></p>
     </div>
   </section>
 </div>
@@ -624,16 +624,41 @@ startBtn.addEventListener("click", async()=>{
   setStatus("카메라 권한을 요청하는 중…");
   try{
     if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no getUserMedia"),{name:"NoMediaDevices"});
-    const portrait=innerHeight>innerWidth;   // 폰 세로 화면이면 세로 영상을 받아서 덜 잘리게
-    const vc=portrait?{facingMode:"user",width:{ideal:720},height:{ideal:1280}}:{facingMode:"user",width:{ideal:1280},height:{ideal:720}};
-    let stream;
-    // 녹화할 때 목소리도 담기 위해 마이크를 카메라와 함께 받아 둠 (안 되면 영상만)
-    try{ stream = await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }
-    catch(e){ console.warn("마이크 없이 시작",e); stream = await navigator.mediaDevices.getUserMedia({video:vc,audio:false}); }
+    const portrait=innerHeight>innerWidth;
+    // 폰 세로 화면: 카메라가 세로 영상을 주게 여러 방법으로 요청 (어떤 폰은 가로로 잘라서 줘서 얼굴이 너무 가깝게 나옴)
+    // 자르지 않은 원래 화면(resizeMode:none) → 가로 크기 요청(폰이 돌려서 세로로 줌) → 세로 크기 요청 순서로, 세로가 나오면 그걸 씀
+    const base={facingMode:"user"};
+    const tries=portrait?[{...base,resizeMode:"none"},{...base,width:{ideal:1280},height:{ideal:720}},{...base,width:{ideal:720},height:{ideal:1280}},{...base,aspectRatio:{ideal:9/16}}]
+                        :[{...base,width:{ideal:1280},height:{ideal:720}}];
+    let wantAudio=true, stream=null, firstVc=null;
+    video.muted=true; video.setAttribute("playsinline","");
+    const open=async(vc)=>{
+      // 녹화할 때 목소리도 담기 위해 마이크를 카메라와 함께 받아 둠 (안 되면 영상만)
+      if(wantAudio){
+        try{ return await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }
+        catch(e){ console.warn("마이크 없이 시작",e); wantAudio=false; }
+      }
+      return await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
+    };
+    const show=async(st)=>{
+      video.srcObject=new MediaStream(st.getVideoTracks());
+      await video.play().catch(()=>{});
+      if(!video.videoWidth) await new Promise(r=>{video.addEventListener("loadedmetadata",r,{once:true});setTimeout(r,3000)});
+    };
+    for(let i=0;i<tries.length;i++){
+      const vc=tries[i];
+      if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}   // 폰 카메라는 동시에 두 번 못 열어서 먼저 닫음
+      try{ stream=await open(vc); }
+      catch(e){ if(i===0||e.name==="NotAllowedError") throw e; continue; }
+      await show(stream);
+      console.log("카메라",JSON.stringify(vc),video.videoWidth+"x"+video.videoHeight);
+      if(!firstVc) firstVc=vc;
+      if(!portrait||video.videoHeight>=video.videoWidth) break;
+      if(i===tries.length-1){ stream.getTracks().forEach(t=>t.stop()); stream=await open(firstVc); await show(stream); }   // 끝까지 가로면 처음 것(안 자른 화면)으로
+    }
+    if(!stream&&firstVc){ stream=await open(firstVc); await show(stream); }
+    if(!stream) throw Object.assign(new Error("no camera"),{name:"NotFoundError"});
     micTrack = stream.getAudioTracks()[0]||null;
-    video.muted=true; video.setAttribute("playsinline",""); video.srcObject=new MediaStream(stream.getVideoTracks());
-    await video.play();
-    if(!video.videoWidth) await new Promise(r=>{video.addEventListener("loadedmetadata",r,{once:true});setTimeout(r,3000)});
     useSource(video,true);
   }catch(e){
     console.error(e);
@@ -794,7 +819,7 @@ function debugBox(now,hasFace){
   const fps=dbgN*1000/(now-dbgT||1), det=dbgDet*1000/(now-dbgT||1); dbgT=now; dbgN=0; dbgDet=0;
   let el=document.getElementById("dbg"); if(!el){el=document.createElement("pre");el.id="dbg";el.style.cssText="position:fixed;left:6px;top:110px;z-index:9999;background:rgba(0,0,0,.7);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;margin:0;pointer-events:none;max-width:70vw;white-space:pre-wrap";document.body.append(el)}
   const k=SPR_META[charKey]?.dir;
-  el.textContent=[`${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
+  el.textContent=[`v12.04-e · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
     `영상 ${source?.videoWidth||source?.naturalWidth}x${source?.videoHeight||source?.naturalHeight} → 캔버스 ${canvas.width}x${canvas.height}`,
     `얼굴 ${hasFace?"O":"X"} · 눈사이 ${pose?pose.s.toFixed(0):"-"}px · 입 ${g("jawOpen").toFixed(2)} · 표정 ${shown}`,
     `그림 ${imgOk(SPR[charKey].img.basic)?"O":"X"} · 부위 ${k&&partsReady(k)?"O":"X"} · 이상한 프레임 ${badFrames}`].join(String.fromCharCode(10));
