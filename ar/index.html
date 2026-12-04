@@ -85,6 +85,10 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
   border:2px solid var(--paper);background:var(--panel);cursor:pointer;z-index:5;display:grid;place-items:center;backdrop-filter:blur(8px)}
 #rec::after{content:"";width:18px;height:18px;border-radius:50%;background:#ff3b30;transition:border-radius .15s,width .15s,height .15s}
 #rec.on{border-color:#ff3b30}
+#convBtn{position:absolute;right:calc(50% + 52px);bottom:calc(env(safe-area-inset-bottom,0px) + 32px);height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--paper);font-weight:600;cursor:pointer;z-index:5;backdrop-filter:blur(8px)}
+#conv{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;background:rgba(20,14,10,.85);color:var(--paper);padding:8px 8px 8px 16px;border-radius:999px;font-weight:600}
+#conv .btn2{padding:6px 12px;border-radius:999px}
+.conv-in{border-color:var(--gold)!important}
 #rec.on::after{width:16px;height:16px;border-radius:4px}
 #recTime{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px);background:#ff3b30;color:#fff;font-weight:600;
   padding:4px 12px;border-radius:999px;z-index:5;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
@@ -166,6 +170,8 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
   <button id="shutter" aria-label="사진 저장" title="사진 저장"></button>
   <button id="rec" aria-label="영상 녹화 시작" title="영상 녹화 (R)"></button>
   <div id="recTime" hidden>00:00</div>
+  <button id="convBtn" hidden title="이 영상을 처음부터 캐릭터 영상으로 변환">🎬 변환</button>
+  <div id="conv" hidden><span id="convTxt">변환 중…</span><button id="convStop" class="btn2">멈추기</button></div>
   <div id="toast" role="status" hidden></div>
   <div id="flash"></div>
 
@@ -188,6 +194,13 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
       <div class="faces" id="introFaces" aria-hidden="true"></div>
       <h2>우리는 <em>노씨남매</em>!</h2>
       <p>내 얼굴 위에 동생 노돌콩이나 누나 노돈이가 올라가요. 얼굴의 478개 점과 52가지 표정 수치를 읽어서, 내가 짓는 표정에 맞는 얼굴로 바로바로 바뀌어요. 오른쪽 아래 버튼이나 숫자키 1·2로 캐릭터를 바꿔요.</p>
+      <div class="actions">
+        <div id="inapp" hidden></div>
+        <button id="start" class="primary" disabled>모델 불러오는 중… (처음엔 10초쯤)</button>
+        <label class="secondary">사진·영상 파일로 해 보기<input id="file" type="file" accept="image/*,video/*"></label>
+        <label class="secondary conv-in">🎬 내 영상 → 캐릭터 영상 변환<input id="convFile" type="file" accept="video/*"></label>
+      </div>
+      <div id="status" role="status"></div>
       <ul class="tries">
         <li><b>입 크게 벌리기</b><span>돈 발견! · 돈냄새! 동전이 쏟아져요</span></li>
         <li><b>활짝 웃으며 입 벌리기</b><span>노돌콩 대박! · 노돈이 좋아!</span></li>
@@ -198,14 +211,9 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>눈 크게 뜨기</b><span>노돌콩 당황</span></li>
         <li><b>입꼬리 내리기</b><span>노돈이 실망, 더 내리면 둘 다 감동의 눈물</span></li>
         <li><b>윙크</b><span>노돈이 윙크, 노돌콩은 별이 반짝</span></li>
-        <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 만족</span></li>
+        <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
+        <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <div class="actions">
-        <div id="inapp" hidden></div>
-        <button id="start" class="primary" disabled>모델 불러오는 중… (처음엔 10초쯤)</button>
-        <label class="secondary">사진·영상 파일로 해 보기<input id="file" type="file" accept="image/*,video/*"></label>
-      </div>
-      <div id="status" role="status"></div>
       <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요.</p>
     </div>
   </section>
@@ -394,24 +402,23 @@ function chooseParts(now,X,F,dt,who,expr){
     // 눈 깜빡임 수치와 함께 봄 (둘 중 더 감긴 쪽)
     q[sd]=Math.min(q[sd],.25+(sd==="L"?F.oL:F.oR)*1.1);
   }
+  // 눈 '모양'(크게·시선·슬픔·화남…)은 양쪽 똑같이, 감는 정도만 한쪽씩 (사람은 한쪽만 휘둥그레 못 함)
+  const qMin=Math.min(q.L,q.R);
+  const style=(qMin>1.15||(F.wide>.45&&qMin>.95))?"wide":anger>.42?"angry":(F.sq>.55&&sm<.3)?"squint":(frown>.3&&F.bu>.35)?"sad"
+    :(Math.abs(F.gx)>.5&&Math.abs(F.gx)>=Math.abs(F.gy))?(F.gx>0?"lookR":"lookL"):F.gy>.65?"lookD":F.gy<-.6?"lookU":"open";
   const eye=(o)=>{
     if(special) return special;
     if(o<.33) return sm>.45?"happy":"closed";
     if(o<.7) return sm>.45?"happy":F.sq>.5?"squint":"half";
-    if(o>1.2||F.wide>.45) return "wide";
-    if(anger>.42) return "angry";
-    if(F.sq>.55&&sm<.3) return "squint";
-    if(frown>.3&&F.bu>.35) return "sad";
-    if(Math.abs(F.gx)>.5&&Math.abs(F.gx)>=Math.abs(F.gy)) return F.gx>0?"lookR":"lookL";
-    if(F.gy>.65) return "lookD"; if(F.gy<-.6) return "lookU";
-    return "open";
+    return style;
   };
   const eh=(w,id)=>(w==="closed"||w==="open")&&(slots[id]?.cur==="open"||slots[id]?.cur==="closed")?30:90;   // 깜빡임은 빠르게, 나머지는 잠깐 유지돼야 바뀜
   const wL=eye(q.L), wR=eye(q.R);
   const eL=setSlot("eL",wL,now,eh(wL,"eL"),dt,.06), eR=setSlot("eR",wR,now,eh(wR,"eR"),dt,.06);
   const LV={open:1,wide:1.32,half:.52,squint:.6,lookL:1,lookR:1,lookU:1.05,lookD:.85,sad:1,angry:.85};
-  for(const [sd,sl] of [["L",eL],["R",eR]]){   // 고른 그림 사이를 세로 크기로 이어줌
-    const lv=LV[sl.cur], t=lv?clamp(q[sd]/lv,.82,1.16):1;
+  const qAvg=(q.L+q.R)/2;
+  for(const [sd,sl] of [["L",eL],["R",eR]]){   // 고른 그림 사이를 세로 크기로 이어줌 (같은 모양이면 양쪽 같은 크기)
+    const lv=LV[sl.cur], qq=eL.cur===eR.cur?qAvg:q[sd], t=lv?clamp(qq/lv,.85,1.12):1;
     eyeSY[sd]+=(t-eyeSY[sd])*Math.min(1,dt*18);
   }
   // 눈썹 (한쪽씩): 모양은 4가지 + 높이는 연속으로
@@ -630,17 +637,46 @@ startBtn.addEventListener("click", async()=>{
     setStatus(msg, true);
   }
 });
-$("file").addEventListener("change", async(e)=>{
-  const f=e.target.files[0]; if(!f) return;
+async function loadFile(f){
   const url=URL.createObjectURL(f);
   if(f.type.startsWith("video/")){
-    video.srcObject=null; video.src=url; video.loop=true; video.muted=false;
+    if(video.srcObject){video.srcObject.getTracks().forEach(t=>t.stop());video.srcObject=null}
+    video.src=url; video.loop=true; video.muted=false;
     try{ await video.play(); }catch(err){ video.muted=true; await video.play(); }
-    useSource(video,false);
+    await useSource(video,false);
   }else{
-    const img=new Image(); img.src=url; await img.decode(); useSource(img,false);
+    const img=new Image(); img.src=url; await img.decode(); await useSource(img,false);
   }
+  $("convBtn").hidden=!(source===video&&!video.srcObject&&!recBtn.hidden);
+}
+$("file").addEventListener("change", async(e)=>{const f=e.target.files[0]; if(f) await loadFile(f)});
+$("convFile").addEventListener("change", async(e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  setStatus("영상을 불러오는 중…");
+  await loadFile(f); convertVideo();
 });
+/* 내 영상 → 캐릭터 영상: 처음부터 끝까지 재생하면서 녹화 (원래 소리 포함) */
+let converting=false;
+async function convertVideo(){
+  if(converting||!(source===video&&!video.srcObject)) return;
+  if(recBtn.hidden){toast("이 브라우저는 영상 저장을 지원하지 않아요. Chrome이나 Safari 최신 버전으로 해 주세요");return}
+  if(rec) stopRec();
+  converting=true; video.pause(); video.loop=false;
+  video.currentTime=0; await new Promise(r=>{video.addEventListener("seeked",r,{once:true});setTimeout(r,1500)});
+  pose=null; body=null; parts.length=0;
+  await startRec();
+  try{ await video.play(); }catch(e){}
+  $("conv").hidden=false; $("convBtn").hidden=true;
+  const tick=setInterval(()=>{$("convTxt").textContent=`변환 중… ${Math.min(99,Math.floor(video.currentTime/(video.duration||1)*100))}%`},250);
+  const done=()=>{
+    clearInterval(tick); video.removeEventListener("ended",done);
+    converting=false; $("conv").hidden=true; $("convBtn").hidden=false; video.loop=true;
+    stopRec();
+  };
+  video.addEventListener("ended",done);
+  $("convStop").onclick=()=>{video.pause();done()};
+}
+$("convBtn").addEventListener("click",convertVideo);
 
 async function useSource(el,isCamera){
   await modelReady;
