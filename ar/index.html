@@ -352,6 +352,207 @@ function drawSpriteChar(c,k,F,X,t,now,dt){
   c.restore();
 }
 
+
+/* ---------- 부위 조합 얼굴: 눈·눈썹(좌우 따로)·입을 실시간으로 골라 붙이고, Live2D처럼 살짝 휘기 ---------- */
+const PM={   // 그림(720) 기준 위치
+  boy:{eyes:[[222,405],[498,405]],lipY:522,mouthY:548,chinY:700,cheekY:505,cheeks:[[178,508],[542,508]],cheekR:64,R:300,blush:"255,105,110"},
+  girl:{eyes:[[243,375],[467,375]],lipY:476,mouthY:497,chinY:585,cheekY:452,cheeks:[[205,458],[515,458]],cheekR:54,R:262,blush:"255,110,125"},
+};
+let PARTS=null; const PIMG={};
+fetch("parts/parts.json").then(r=>r.json()).then(j=>{
+  PARTS=j;
+  for(const who in j) for(const part in j[who]) if(typeof j[who][part]==="object"&&!Array.isArray(j[who][part]))
+    for(const n in j[who][part]){const im=new Image();im.decoding="async";im.src=`parts/${who}_${part}_${n}.webp`;PIMG[`${who}_${part}_${n}`]=im}
+}).catch(e=>console.warn("부위 그림 없음",e));
+const partsReady=(who)=>!!(PARTS&&PARTS[who]&&imgOk(PIMG[`${who}_eyes_open`])&&imgOk(PIMG[`${who}_mouth_closed`])&&imgOk(PIMG[`${who}_brows_base`]));
+
+const slots={};
+function setSlot(id,want,now,hold,dt,dur){
+  let s=slots[id]; if(!s) s=slots[id]={cur:want,prev:want,fade:1,cand:want,cs:now};
+  if(want!==s.cand){s.cand=want;s.cs=now}
+  if(s.cand!==s.cur&&now-s.cs>=hold){s.prev=s.cur;s.cur=s.cand;s.fade=0}
+  s.fade=Math.min(1,s.fade+dt/dur);
+  return s;
+}
+const brow={L:0,R:0}, browBase={}, eyeBase={}, eyeSY={L:1,R:1}; let mouthW0=null, mouthSX=1, mouthSY=1; let blushA=0, decoKey=null, decoA=0, decoPop=0, jawS=0, puffS=0;
+
+function chooseParts(now,X,F,dt,who,expr){
+  const sm=(F.smL+F.smR)/2, jaw=g("jawOpen"), funnel=g("mouthFunnel"), pucker=g("mouthPucker");
+  const stretch=(g("mouthStretchLeft")+g("mouthStretchRight"))/2, frown=(F.frL+F.frR)/2;
+  const anger=clamp((F.bdL+F.bdR)/2-sm*.7);
+  const special=expr==="money"?"coin":expr==="wow"?"special":expr==="tears"?"tears":null;
+  // 눈 (한쪽씩): 눈꺼풀 사이 간격 ÷ 평소 간격
+  const rt={x:Math.cos(F.ang),y:Math.sin(F.ang)}, ctr=mid(P[33],P[263]);
+  const lidR=(t,b,a,c)=>dist(P[t],P[b])/Math.max(1,dist(P[a],P[c]));
+  let rA=lidR(159,145,33,133), rB=lidR(386,374,263,362);
+  if(dot(sub(mid(P[33],P[133]),ctr),rt)>0){const tmp=rA;rA=rB;rB=tmp}   // rA = 화면 왼쪽 눈
+  const q={};
+  for(const [sd,r] of [["L",rA],["R",rB]]){
+    if(eyeBase[sd]===undefined) eyeBase[sd]=Math.max(r,.2);
+    if(r>eyeBase[sd]*.75&&r<eyeBase[sd]*1.15) eyeBase[sd]+=(r-eyeBase[sd])*Math.min(1,dt*.5);
+    q[sd]=r/eyeBase[sd];
+    // 눈 깜빡임 수치와 함께 봄 (둘 중 더 감긴 쪽)
+    q[sd]=Math.min(q[sd],.25+(sd==="L"?F.oL:F.oR)*1.1);
+  }
+  const eye=(o)=>{
+    if(special) return special;
+    if(o<.33) return sm>.45?"happy":"closed";
+    if(o<.7) return sm>.45?"happy":F.sq>.5?"squint":"half";
+    if(o>1.2||F.wide>.45) return "wide";
+    if(anger>.42) return "angry";
+    if(F.sq>.55&&sm<.3) return "squint";
+    if(frown>.3&&F.bu>.35) return "sad";
+    if(Math.abs(F.gx)>.5&&Math.abs(F.gx)>=Math.abs(F.gy)) return F.gx>0?"lookR":"lookL";
+    if(F.gy>.65) return "lookD"; if(F.gy<-.6) return "lookU";
+    return "open";
+  };
+  const eh=(w,id)=>(w==="closed"||w==="open")&&(slots[id]?.cur==="open"||slots[id]?.cur==="closed")?30:90;   // 깜빡임은 빠르게, 나머지는 잠깐 유지돼야 바뀜
+  const wL=eye(q.L), wR=eye(q.R);
+  const eL=setSlot("eL",wL,now,eh(wL,"eL"),dt,.06), eR=setSlot("eR",wR,now,eh(wR,"eR"),dt,.06);
+  const LV={open:1,wide:1.32,half:.52,squint:.6,lookL:1,lookR:1,lookU:1.05,lookD:.85,sad:1,angry:.85};
+  for(const [sd,sl] of [["L",eL],["R",eR]]){   // 고른 그림 사이를 세로 크기로 이어줌
+    const lv=LV[sl.cur], t=lv?clamp(q[sd]/lv,.82,1.16):1;
+    eyeSY[sd]+=(t-eyeSY[sd])*Math.min(1,dt*18);
+  }
+  // 눈썹 (한쪽씩): 모양은 4가지 + 높이는 연속으로
+  // 평소 눈썹 위치를 기준으로 '얼마나 움직였나'만 봄 (기준은 천천히 따라감)
+  const bv={bdL:F.bdL,bdR:F.bdR,ouL:F.ouL,ouR:F.ouR,bu:F.bu}, D={};
+  for(const k in bv){
+    if(browBase[k]===undefined) browBase[k]=bv[k];
+    browBase[k]+= (bv[k]-browBase[k])*Math.min(1,dt*(bv[k]<browBase[k]?1.5:.12));
+    D[k]=Math.max(0,bv[k]-browBase[k]);
+  }
+  const bw=(bd,ou)=>{const up=Math.max(ou,D.bu*.9);
+    if(bd>.38&&bd>up+.1) return "down";
+    if(D.bu>.42&&ou<.12&&frown>.2) return "sad";
+    if(up>.4) return "up"; return "base"};
+  const bL=setSlot("bL",bw(D.bdL,D.ouL),now,150,dt,.08), bR=setSlot("bR",bw(D.bdR,D.ouR),now,150,dt,.08);
+  for(const [sd,bd,ou] of [["L",D.bdL,D.ouL],["R",D.bdR,D.ouR]]){
+    const t=-clamp(Math.max(ou,D.bu*.9)/.6)*6+clamp(bd/.6)*4;   // 위아래 움직임은 작게
+    brow[sd]+=(t-brow[sd])*Math.min(1,dt*10);
+  }
+  // 입: 입술 사이 간격(op)과 입 너비(wr)를 직접 잼
+  const op=clamp((dist(P[13],P[14])/F.s-.015)/.5), mwNow=dist(P[61],P[291])/F.s;
+  if(mouthW0===null) mouthW0=mwNow;
+  if(op<.05&&sm<.25&&pucker<.3) mouthW0+=(mwNow-mouthW0)*Math.min(1,dt*1.2);
+  const wr=mwNow/mouthW0;
+  const so=Math.abs(F.smL-F.smR); let m="closed";
+  if(X.tongue) m="tongue";
+  else if(expr==="kiss"||(pucker>.6&&op<.15)) m="kiss";
+  else if(op>.5&&F.wide>.3) m="gasp";
+  else if(op>.3) m=sm>.4?"laugh":funnel>.3?"o":F.wide>.3?"shock":"a";
+  else if(op>.11) m=sm>.4?"grin":funnel>.3?"o":pucker>.4?"u":(stretch>.25||wr>1.12)?"e":"talk";
+  else if(op>.035) m=sm>.35?"grin":(stretch>.3||wr>1.15)?"i":"small";
+  else m=pucker>.45?"u":(so>.22&&Math.max(F.smL,F.smR)>.35)?"smirk":sm>.35?"smile":frown>.3?(F.bu>.4?"wobble":"frown"):anger>.45?"pout":"closed";
+  const mo=setSlot("m",m,now,70,dt,.07);
+  // 고른 입 그림을 실제 벌린 정도·너비에 맞춰 늘이고 줄임 (조금 벌리면 조금, 많이 벌리면 많이)
+  const NOM={closed:0,smile:0,frown:0,pout:0,smirk:0,wobble:.03,kiss:0,u:.04,small:.07,i:.08,grin:.18,talk:.2,e:.2,o:.3,tongue:.15,a:.42,laugh:.42,shock:.42,gasp:.55}[mo.cur]??0;
+  const open0=NOM<.02;   // 다문 입은 세로로 늘리지 않음
+  const tY=open0?1:clamp(1+(op-NOM)*1.5,.72,1.45), tX=clamp(1+(wr-1)*(mo.cur==="kiss"||mo.cur==="u"?.4:.85),.82,1.22);
+  mouthSY+=(tY-mouthSY)*Math.min(1,dt*20); mouthSX+=(tX-mouthSX)*Math.min(1,dt*14);
+  mo.flip=m==="smirk"&&((F.smL>F.smR?"L":"R")!=="R");
+  // 볼 홍조, 장식, 턱/볼 휘기 정도
+  const blT=clamp(sm*.75+(m==="kiss"?.5:0)+(expr==="wow"?.3:0)+(expr==="angry"?.4:0));
+  blushA+=(blT-blushA)*Math.min(1,dt*6);
+  const want=PARTS[who].deco&&PARTS[who].deco[expr]?expr:null;
+  if(want&&want!==decoKey&&decoA<.05){decoKey=want;decoPop=1}
+  decoA=want&&want===decoKey?Math.min(1,decoA+dt*7):Math.max(0,decoA-dt*6);
+  decoPop=Math.max(0,decoPop-dt*3);
+  const base={closed:0,smile:0,frown:0,pout:0,smirk:0,u:.02,kiss:0,small:.08,i:.1,grin:.2,talk:.2,e:.2,o:.25,tongue:.15,a:.45,laugh:.45,shock:.45,gasp:.6,wobble:.05}[m]??0;
+  jawS+=(clamp(op-NOM,0,.45)*.8-jawS)*Math.min(1,dt*16);
+  puffS+=(clamp((g("cheekPuff")-.1)/.5)-puffS)*Math.min(1,dt*10);
+  return {eL,eR,bL,bR,mo};
+}
+
+const comp=document.createElement("canvas"); comp.width=720; comp.height=720; const cctx=comp.getContext("2d");
+const comp2=document.createElement("canvas"); comp2.width=720; comp2.height=780; const c2ctx=comp2.getContext("2d");
+function drawPatch(c,who,part,name,a,opt={}){
+  const r=PARTS[who][part]?.[name], im=PIMG[`${who}_${part}_${name}`];
+  if(!r||!imgOk(im)||a<=0) return;
+  const [x,y,w,h]=r, dy=opt.dy||0; c.globalAlpha=a;
+  if(opt.tf){const T=opt.tf;c.save();c.translate(T.cx,T.cy);c.scale(T.sx,T.sy);c.translate(-T.cx,-T.cy);drawPatch(c,who,part,name,a,{...opt,tf:null});c.restore();return}
+  if(opt.half){
+    const cut=360-x;
+    if(opt.half==="L"){const cw=Math.min(cut,w); if(cw>0) c.drawImage(im,0,0,cw,h,x,y+dy,cw,h)}
+    else{const s0=Math.max(0,cut); if(w-s0>0) c.drawImage(im,s0,0,w-s0,h,x+s0,y+dy,w-s0,h)}
+  }else if(opt.flip){c.save();c.translate(720,0);c.scale(-1,1);c.drawImage(im,x,y+dy,w,h);c.restore()}
+  else c.drawImage(im,x,y+dy,w,h);
+  c.globalAlpha=1;
+}
+function drawSlot(c,who,part,s,opt={}){
+  if(s.fade<1) drawPatch(c,who,part,s.prev,1,{...opt,flip:opt.flip&&s.prev==="smirk"&&s.flip});
+  drawPatch(c,who,part,s.cur,s.fade<1?ease2(s.fade):1,{...opt,flip:opt.flip&&s.cur==="smirk"&&s.flip});
+}
+const ease2=(t)=>t*t*(3-2*t);
+
+function composeHead(k,who,S){
+  const c=cctx, P2=PM[who];
+  c.clearRect(0,0,720,720); c.globalAlpha=1;
+  c.drawImage(SPR[k].img.basic,0,0,720,720*SPR[k].img.basic.naturalHeight/SPR[k].img.basic.naturalWidth);
+  drawPatch(c,who,"eyes","hole",1);                   // 눈 지운 바탕
+  drawSlot(c,who,"eyes",S.eL,{half:"L",tf:{cx:P2.eyes[0][0],cy:P2.eyes[0][1],sx:1,sy:eyeSY.L}});
+  drawSlot(c,who,"eyes",S.eR,{half:"R",tf:{cx:P2.eyes[1][0],cy:P2.eyes[1][1],sx:1,sy:eyeSY.R}});
+  drawPatch(c,who,"brows","hole",1);                  // 눈썹 지운 바탕
+  drawSlot(c,who,"brows",S.bL,{half:"L",dy:brow.L}); drawSlot(c,who,"brows",S.bR,{half:"R",dy:brow.R});
+  drawPatch(c,who,"mouth","hole",1);                  // 입 지운 바탕
+  drawSlot(c,who,"mouth",S.mo,{flip:true,tf:{cx:360,cy:P2.lipY,sx:mouthSX,sy:mouthSY}});
+  if(blushA>.03){
+    for(const [x,y] of P2.cheeks){
+      const gr=c.createRadialGradient(x,y,0,x,y,P2.cheekR); gr.addColorStop(0,`rgba(${P2.blush},${.42*blushA})`); gr.addColorStop(1,`rgba(${P2.blush},0)`);
+      c.fillStyle=gr; c.beginPath(); c.arc(x,y,P2.cheekR,0,Math.PI*2); c.fill();
+    }
+  }
+  if(decoKey&&decoA>.01){
+    const r=PARTS[who].deco[decoKey], im=PIMG[`${who}_deco_${decoKey}`];
+    if(r&&imgOk(im)){
+      const [x,y,w,h]=r, p=1+.35*Math.sin(decoPop*Math.PI)*decoPop, cx=x+w/2, cy=y+h/2;
+      c.save(); c.globalAlpha=decoA; c.translate(cx,cy); c.scale(p,p); c.drawImage(im,-w/2,-h/2,w,h); c.restore();
+    }
+  }
+}
+
+/* 휘기 ①: 입을 벌리면 아래턱이 늘어나고, 볼을 부풀리면 볼이 옆으로 */
+function bendRows(who){
+  const P2=PM[who], drop=jawS*40, puff=puffS;
+  c2ctx.clearRect(0,0,720,780);
+  if(drop<.5&&puff<.02){c2ctx.drawImage(comp,0,0);return}
+  const B=12, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+  const dyAt=(y)=>drop*sm(P2.mouthY-30,P2.chinY,y);
+  for(let y=0;y<720;y+=B){
+    const y0=y+dyAt(y), y1=y+B+dyAt(y+B), yc=y+B/2;
+    const sx=1+puff*.09*Math.exp(-(((yc-P2.cheekY)/85)**2))+drop*.0012*sm(P2.mouthY-40,P2.mouthY+40,yc)*(1-sm(P2.mouthY+40,P2.chinY,yc));
+    c2ctx.drawImage(comp,0,y,720,B,360-360*sx,y0,720*sx,y1-y0+.8);
+  }
+}
+/* 휘기 ②: 고개를 돌리면 원통처럼 돌아감 (세로 띠로 나눠서 다시 그림) */
+function drawCylinder(c,who,th,ex,ey){
+  const R=PM[who].R, N=30, W=720, H=780;
+  if(Math.abs(th)<.02){c.drawImage(comp2,-ex,-ey);return}
+  const map=(x)=>{const u=(x-360)/R;
+    if(Math.abs(u)<=1){const p=clamp(Math.asin(u)+th,-Math.PI/2,Math.PI/2);return 360+Math.sin(p)*R}
+    const sg=Math.sign(u), e=clamp(sg*Math.PI/2+th,-Math.PI/2,Math.PI/2); return 360+Math.sin(e)*R+(x-360-sg*R)*Math.max(.25,Math.cos(clamp(th,-1.2,1.2))+sg*Math.sin(th)*.4)};
+  for(let i=0;i<N;i++){
+    const x0=i*W/N, x1=(i+1)*W/N, X0=map(x0), X1=map(x1);
+    if(X1-X0<.3) continue;
+    c.drawImage(comp2,x0,0,x1-x0,H,X0-ex,-ey,X1-X0+.7,H);
+  }
+}
+
+function drawPartsChar(c,k,F,X,t,now,dt){
+  const M=SPR_META[k], who=M.dir;
+  const expr=spriteKey(now,X,F);
+  if(expr!==face.cur){const minor=MINOR.has(expr)&&MINOR.has(face.cur);face.prev=face.cur;face.cur=expr;if(!minor)face.pop=1}
+  face.pop=Math.max(0,face.pop-dt*3.2);
+  const S=chooseParts(now,X,F,dt,who,expr);
+  composeHead(k,who,S); bendRows(who);
+  const sc=F.s*M.eyeK/M.eyeD, p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
+  c.save();
+  c.translate(F.x+F.yaw*F.s*.1,F.y); c.rotate(F.ang+Math.sin(t*1.7)*.012);
+  c.translate(0,M.dy*F.s); c.scale(sc*pop,sc*pop);
+  drawCylinder(c,who,clamp(F.yaw*.75,-.6,.6),M.eye[0],M.eye[1]);
+  c.restore();
+}
+
 /* 혀 감지: 카메라 화면에서 입술 사이·아랫입술 밑이 '혀 색'(붉은 분홍)인지 봄 */
 const tcv=document.createElement("canvas"); tcv.width=tcv.height=16;
 const tctx=tcv.getContext("2d",{willReadFrequently:true});
@@ -447,7 +648,7 @@ async function useSource(el,isCamera){
   const w=el.videoWidth||el.naturalWidth, h=el.videoHeight||el.naturalHeight, k=Math.min(1,1280/Math.max(w,h));
   canvas.width=Math.round(w*k); canvas.height=Math.round(h*k);
   canvas.classList.toggle("contain",!isCamera);
-  smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0;
+  smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; mouthW0=null;
   intro.hidden=true;
   if(!running){running=true;requestAnimationFrame(loop)}
 }
@@ -495,7 +696,8 @@ function step(now,dt){
       senseTongue(dt);
       const C=CHARS[charKey], X=exprState(), F=faceRig(dt);
       updatePick(now,X); updateFx(C,X,dt); updateBody(F,dt);
-      if(imgOk(SPR[charKey].img.basic)) drawSpriteChar(ctx,charKey,F,X,now/1000,now,dt);
+      if(imgOk(SPR[charKey].img.basic)&&partsReady(SPR_META[charKey].dir)) drawPartsChar(ctx,charKey,F,X,now/1000,now,dt);
+      else if(imgOk(SPR[charKey].img.basic)) drawSpriteChar(ctx,charKey,F,X,now/1000,now,dt);
       else drawCharacter(ctx,C,F,X,now/1000,body);
       emitEffects(C,X,F,dt);
     }
