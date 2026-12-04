@@ -402,9 +402,9 @@ function chooseParts(now,X,F,dt,who,expr){
     // 눈 깜빡임 수치와 함께 봄 (둘 중 더 감긴 쪽)
     q[sd]=Math.min(q[sd],.25+(sd==="L"?F.oL:F.oR)*1.1);
   }
-  // 눈 '모양'(크게·시선·슬픔·화남…)은 양쪽 똑같이, 감는 정도만 한쪽씩 (사람은 한쪽만 휘둥그레 못 함)
+  // 눈 '모양'(시선·슬픔·화남…)은 양쪽 똑같이, 감는 정도만 한쪽씩 (사람은 한쪽만 휘둥그레 못 함)
   const qMin=Math.min(q.L,q.R);
-  const style=(qMin>1.15||(F.wide>.45&&qMin>.95))?"wide":anger>.42?"angry":(F.sq>.55&&sm<.3)?"squint":(frown>.3&&F.bu>.35)?"sad"
+  const style=anger>.42?"angry":(F.sq>.55&&sm<.3)?"squint":(frown>.3&&F.bu>.35)?"sad"
     :(Math.abs(F.gx)>.5&&Math.abs(F.gx)>=Math.abs(F.gy))?(F.gx>0?"lookR":"lookL"):F.gy>.65?"lookD":F.gy<-.6?"lookU":"open";
   const eye=(o)=>{
     if(special) return special;
@@ -1002,7 +1002,7 @@ function drawEye(c,C,F,X,sd,fx){
     }else{
       const o=clamp((open-.2)/.65);
       c.save(); ell(c,cx,cy,rx,ry); c.clip();
-      const shock=clamp((F.wide-.22)/.33), ir=1-.42*shock;
+      const shock=clamp((F.wide-.22)/.33), ir=1;   // 놀라도 눈동자는 그대로
       c.fillStyle="#fffaf3"; c.fillRect(cx-rx-.1,cy-ry-.1,rx*2+.2,ry*2+.2);
       const px=cx+F.gx*rx*.32*(1-shock*.5), py=cy+F.gy*ry*.22+.03;
       ell(c,px,py,rx*ir*1.03,ry*ir*1.03);
