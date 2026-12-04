@@ -553,7 +553,7 @@ function drawPartsChar(c,k,F,X,t,now,dt){
   const S=chooseParts(now,X,F,dt,who,expr);
   composeHead(k,who,S); bendRows(who);
   // 얼굴을 가까이 대도 머리가 화면 폭을 넘지 않게
-  const sc=Math.min(F.s*M.eyeK/M.eyeD, canvas.width*.92/720), p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
+  const sc=F.s*M.eyeK/M.eyeD, p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
   c.save();
   c.translate(F.x+F.yaw*F.s*.1,F.y); c.rotate(F.ang+Math.sin(t*1.7)*.012);
   c.translate(0,M.dy*F.s); c.scale(sc*pop,sc*pop);
@@ -691,23 +691,19 @@ async function useSource(el,isCamera){
   await modelReady;
   source=el; mirror=isCamera;
   fitCanvas();
-  canvas.classList.toggle("contain",!isCamera);
   smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; mouthW0=null;
   intro.hidden=true;
   if(!running){running=true;requestAnimationFrame(loop)}
 }
 
-/* 카메라는 화면 비율에 맞게 잘라서 씀: 폰 세로 화면에 가로 영상이 확대돼 캐릭터가 넘치던 문제 */
+/* 캔버스 크기 맞추기 (카메라·파일 모두 원본 전체 사용) */
 const VC={sx:0,sy:0,sw:1,sh:1,vw:1,vh:1};
 function fitCanvas(){
   if(!source) return;
   const w=source.videoWidth||source.naturalWidth, h=source.videoHeight||source.naturalHeight;
-  let sx=0,sy=0,sw=w,sh=h;
-  if(mirror&&w&&h){
-    const ar=innerWidth/innerHeight, va=w/h;
-    if(va>ar*1.02){sw=Math.round(h*ar);sx=Math.round((w-sw)/2)}
-    else if(va<ar/1.02){sh=Math.round(w/ar);sy=Math.round((h-sh)/2)}
-  }
+  // 카메라 화면은 자르지 않고 전체를 보여 줌: 화면 비율과 많이 다르면(세로 폰 + 가로 카메라) 위아래를 비워서 다 보이게
+  const sx=0,sy=0,sw=w,sh=h, ar=innerWidth/innerHeight, va=w/(h||1);
+  canvas.classList.toggle("contain",!mirror||va/ar>1.25||ar/va>1.25);
   Object.assign(VC,{sx,sy,sw,sh,vw:w,vh:h});
   const k=Math.min(1,1280/Math.max(sw,sh)), cw=Math.round(sw*k), ch=Math.round(sh*k);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;smLm=null;P=null;pose=null}
