@@ -215,7 +215,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
         <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-g</span></p>
+      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-h</span></p>
     </div>
   </section>
 </div>
@@ -473,7 +473,149 @@ function chooseParts(now,X,F,dt,who,expr){
   const base={closed:0,smile:0,frown:0,pout:0,smirk:0,u:.02,kiss:0,small:.08,i:.1,grin:.2,talk:.2,e:.2,o:.25,tongue:.15,a:.45,laugh:.45,shock:.45,gasp:.6,wobble:.05}[m]??0;
   jawS+=(clamp(op-NOM,0,.45)*.8-jawS)*Math.min(1,dt*16);
   puffS+=(clamp((g("cheekPuff")-.1)/.5)-puffS)*Math.min(1,dt*10);
-  return {eL,eR,bL,bR,mo};
+  let lm=null;
+  if(LIVE_MOUTH&&PARTS[who].mouth.live&&P.length>=468){
+    const relaxed=op<.04&&sm<.22&&LIP.pk<.25&&frown<.25&&Math.abs(F.yaw)<.35;
+    lm=liveMouthState(F,dt,who,relaxed);
+    if(DEBUG){window.__lm=lm;window.__comp=comp;window.__comp2=comp2}
+  }
+  return {eL,eR,bL,bR,mo,lm,tongue:!!X.tongue,sm};
+}
+
+
+/* ---------- 실시간 입: 내 입술 윤곽(점 22개)을 그대로 따라 그림 ----------
+   평소 내 입(가만히 있을 때)을 기준으로 잡고, 거기서 움직인 만큼만 캐릭터 입에 옮김
+   → 입꼬리 올라감·한쪽만 올라감·삐죽·벌림·오므림이 다 연속으로 반영 */
+const LM={
+  boy:{cx:360,noseY:493,cy0:522,cy1:546,W:196,tw:30,th:44,teethAlways:true,lip:"150,95,70",gain:1.45},
+  girl:{cx:360,noseY:459,cy0:481,cy1:493,W:122,tw:16,th:20,teethAlways:false,lip:"215,110,118",gain:1.75},
+};
+// 원래 그림의 볼 패드 아래 가장자리 (x 4px 간격) — 이 선을 내 윗입술 움직임만큼 휘어서 그림
+const PADS={boy:{x0:262,v:[522,523.2,526.8,530.8,534,536.8,539,541,542.8,544,544.8,545,545.2,545.6,545.5,544.9,544,543,541.9,540.4,538.7,536.6,534.4,532.4,531.1,531.1,532.4,534.4,536.6,538.7,540.4,541.9,543,544,544.8,545,545,544.8,544,543,541.8,540,538,535.8,532.8,528.8,524.5,521.8,521,521]},
+  girl:{x0:294,v:[480,478,480,484,487,489,491,492,492,493,493,493,492,492,490,488,485,485,488,490,491,492,493,494,494,493,493,491,490,488,485,481,479]}};
+function padTop(who,x){const p=PADS[who],f=(x-p.x0)/4,i=Math.floor(f);if(i<0||i>=p.v.length-1)return null;return p.v[i]+(p.v[i+1]-p.v[i])*(f-i)}
+const UPI=[78,191,80,81,82,13,312,311,310,415,308], LOI=[78,95,88,178,87,14,317,402,318,324,308];
+const lmRest={who:null,U:null,L:null}, lmSm={U:null,L:null};
+let jawPx=0, jawStart=0;
+const LIVE_MOUTH=!new URLSearchParams(location.search).has("oldmouth");
+function liveMouthState(F,dt,who,relaxed){
+  const G=LM[who], A=P[2], ca=Math.cos(F.ang), sa=Math.sin(F.ang), yc=Math.max(.55,Math.cos(clamp(F.yaw*.9,-1.2,1.2)));
+  const loc=(i)=>{const dx=P[i].x-A.x, dy=P[i].y-A.y; return {x:(dx*ca+dy*sa)/F.s/yc, y:(-dx*sa+dy*ca)/F.s}};
+  const U=UPI.map(loc), L=LOI.map(loc);
+  if(lmRest.who!==who||!lmRest.U){lmRest.who=who;lmRest.U=U.map(p=>({...p}));lmRest.L=L.map(p=>({...p}));lmSm.U=null}
+  if(relaxed){const k=Math.min(1,dt*1.2);
+    for(const [R,C] of [[lmRest.U,U]]) for(let i=0;i<C.length;i++){R[i].x+=(C[i].x-R[i].x)*k;R[i].y+=(C[i].y-R[i].y)*k}}
+  const RU=lmRest.U, RL=lmRest.U, mx=(RU[0].x+RU[10].x)/2, rw=Math.max(.05,Math.abs(RU[10].x-RU[0].x)), K=G.W/rw;
+  const seam=(x)=>{const t=clamp((x-G.cx)/(G.W/2),-1.2,1.2);return G.cy0+(G.cy1-G.cy0)*(1-t*t)};
+  const map=(c,r)=>{const ax=G.cx+(r.x-mx)*K, ay=seam(ax); return {x:ax+(c.x-r.x)*K*.9, y:ay+(c.y-r.y)*K*G.gain}};
+  let MU=U.map((c,i)=>map(c,RU[i])), ML=L.map((c,i)=>map(c,RL[i]));
+  // 범위 제한: 윗입술은 원래 자리 근처, 아랫입술은 윗입술 아래~턱 위 (얼굴이 화면 밖으로 잘려도 이상해지지 않게)
+  const maxGap=G.W*(who==="boy"?.62:.8);
+  for(let i=0;i<MU.length;i++){
+    const sy=seam(MU[i].x); MU[i].y=clamp(MU[i].y,sy-G.W*.16,sy+G.W*.07);
+    ML[i].y=clamp(ML[i].y,MU[i].y,MU[i].y+maxGap);
+    MU[i].x=clamp(MU[i].x,G.cx-G.W*.85,G.cx+G.W*.85); ML[i].x=clamp(ML[i].x,G.cx-G.W*.85,G.cx+G.W*.85);
+  }
+  if(!lmSm.U){lmSm.U=MU;lmSm.L=ML}
+  else{const k=Math.min(1,dt*28); for(const [S,C] of [[lmSm.U,MU],[lmSm.L,ML]]) for(let i=0;i<C.length;i++){S[i].x+=(C[i].x-S[i].x)*k;S[i].y+=(C[i].y-S[i].y)*k}}
+  MU=lmSm.U; ML=lmSm.L;
+  const gap=Math.max(...MU.map((u,i)=>ML[i].y-u.y)), wid=Math.abs(MU[10].x-MU[0].x);
+  // 입을 벌린 만큼 턱도 내려감 (입보다 아래만 늘려서 입 모양은 그대로)
+  jawPx+=(clamp((ML[5].y-seam(ML[5].x))*.55,0,70)-jawPx)*Math.min(1,dt*18);
+  jawStart=Math.max(...ML.map(p=>p.y))+4;
+  const AX=RU.map(r=>G.cx+(r.x-mx)*K), DY=MU.map((u,i)=>u.y-seam(AX[i]));
+  return {U:MU,L:ML,gap,wid,G,AX,DY};
+}
+function pathThrough(c,pts,move=true){   // 점들을 부드럽게 잇는 곡선
+  if(move) c.moveTo(pts[0].x,pts[0].y); else c.lineTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length-1;i++){const m={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2};c.quadraticCurveTo(pts[i].x,pts[i].y,m.x,m.y)}
+  c.lineTo(pts[pts.length-1].x,pts[pts.length-1].y);
+}
+function softStroke(c,draw,color,width,blur){   // 번진 선 (그림자 트릭: 모든 브라우저에서 됨)
+  c.save(); c.shadowColor=color; c.shadowBlur=blur; c.shadowOffsetX=3000; c.translate(-3000,0);
+  c.strokeStyle="#000"; c.lineWidth=width; c.lineCap="round"; c.lineJoin="round"; c.beginPath(); draw(); c.stroke(); c.restore();
+}
+const offs=(pts,dy)=>pts.map(p=>({x:p.x,y:p.y+dy}));
+function drawLiveMouth(c,who,lm,tongue,sm){
+  const {U,L,gap,wid,G}=lm, uc=U[5], lc=L[5], open=gap>2.2;
+  // 윗입술이 평소보다 얼마나 움직였나 (그림 x 위치별)
+  const dyAt=(x)=>{const A=lm.AX,D=lm.DY, lo=Math.min(A[0],A[10]), hi=Math.max(A[0],A[10]); x=clamp(x,lo,hi);
+    for(let i=0;i<10;i++){const a=A[i],b=A[i+1]; if((x-a)*(x-b)<=0){const t=b===a?0:(x-a)/(b-a); return D[i]+(D[i+1]-D[i])*t}} return 0};
+  const padBot=(x)=>{const t=padTop(who,x); return t==null?null:t+dyAt(x)};
+  const interp=(pts,x)=>{const q=pts[0].x<pts[pts.length-1].x?pts:[...pts].reverse(); if(x<=q[0].x) return q[0].y; for(let i=0;i<q.length-1;i++) if(x<=q[i+1].x){const t=(x-q[i].x)/Math.max(1e-3,q[i+1].x-q[i].x);return q[i].y+(q[i+1].y-q[i].y)*t} return q[q.length-1].y};
+  // 입 틈(다물면 선, 벌리면 입 안): 위쪽은 볼 패드 아래 가장자리, 아래쪽은 아랫입술
+  const xa=Math.min(U[0].x,U[10].x), xb=Math.max(U[0].x,U[10].x), n=Math.max(6,Math.round((xb-xa)/3));
+  const top=[], bot=[];
+  for(let j=0;j<=n;j++){
+    const x=xa+(xb-xa)*j/n, t=j/n, u=interp(U,x), l=interp(L,x), w=(2.4+6*Math.sin(Math.PI*t))*(who==="girl"?.75:1);
+    const pb=padBot(x), m=(u+l)/2;
+    // 볼 패드가 입선 바로 위에 있으면 틈을 패드 밑까지 붙이고, 가운데 갈라진 곳(V)처럼 멀리 떨어져 있으면 붙이지 않음
+    const base0=open?u:m-w/2, yt=(pb!=null&&base0-(pb-1.5)>0&&base0-(pb-1.5)<(open?8:4))?pb-1.5:base0, yb=open?Math.max(l,yt+w*.6):Math.max(m+w/2,yt+w*.5);
+    top.push({x,y:yt}); bot.push({x,y:yb});
+  }
+  for(let k=0;k<2;k++) for(let j=1;j<bot.length-1;j++) bot[j].y=Math.max(top[j].y,(bot[j-1].y+2*bot[j].y+bot[j+1].y)/4);   // 입 모서리를 둥글게
+  const slit=()=>{c.moveTo(top[0].x,top[0].y);for(const p of top) c.lineTo(p.x,p.y);for(let j=bot.length-1;j>=0;j--) c.lineTo(bot[j].x,bot[j].y);c.closePath()};
+  const padC=(padBot(G.cx)??uc.y);
+  const teeth=(clip)=>{   // 앞니 두 개 (볼 패드 가운데 밑에 붙어 있음)
+    const ang=Math.atan2(U[6].y-U[4].y,U[6].x-U[4].x), tw=G.tw*clamp(wid/G.W,.75,1.12), th=G.th*clamp(.85+gap/80,.85,1.12);
+    c.save(); if(clip){c.beginPath();slit();c.clip()}
+    c.translate(uc.x,padC+(who==="boy"?4:0)); c.rotate(Math.abs(ang)>Math.PI/2?ang-Math.PI*Math.sign(ang):ang);
+    for(const sd of [-1,1]){
+      const x0=sd<0?-tw-.8:.8, r=Math.min(7,tw*.3);
+      c.beginPath(); c.moveTo(x0,0); c.lineTo(x0+tw,0); c.lineTo(x0+tw,th-r); c.quadraticCurveTo(x0+tw,th,x0+tw-r,th); c.lineTo(x0+r,th); c.quadraticCurveTo(x0,th,x0,th-r); c.closePath();
+      const gr=c.createLinearGradient(0,0,0,th); gr.addColorStop(0,"#f3eee8"); gr.addColorStop(.25,"#fffdf9"); gr.addColorStop(1,"#e2d9ce");
+      c.fillStyle=gr; c.fill(); c.strokeStyle="rgba(130,100,80,.5)"; c.lineWidth=1.3; c.stroke();
+    }
+    c.restore();
+  };
+  const y0=Math.min(...top.map(p=>p.y)), y1=Math.max(...bot.map(p=>p.y));
+  if(open){
+    const gr=c.createLinearGradient(0,y0,0,y1); gr.addColorStop(0,"#2a080a"); gr.addColorStop(1,"#5e1a1f");
+    c.beginPath(); slit(); c.fillStyle=gr; c.fill();
+    c.save(); c.beginPath(); slit(); c.clip();
+    const tr=wid*.34, tY=lc.y+2;   // 혀
+    const tg=c.createRadialGradient(lc.x,tY-gap*.25,2,lc.x,tY,Math.max(tr,gap*.6)); tg.addColorStop(0,"#f2909a"); tg.addColorStop(1,"#c9505e");
+    c.fillStyle=tg; c.beginPath(); c.ellipse(lc.x,tY,tr,Math.max(7,gap*.48),0,0,Math.PI*2); c.fill();
+    if(gap>10||sm>.3){c.strokeStyle="rgba(250,246,240,.95)";c.lineWidth=clamp(gap*.12,3,7)*(who==="boy"?1:.8);c.lineCap="round";c.beginPath();pathThrough(c,offs(top.slice(Math.round(n*.22),Math.round(n*.78)+1),2));c.stroke()}   // 윗니 줄 (가운데만)
+    if(gap>22){c.strokeStyle="rgba(245,240,232,.9)";c.lineWidth=clamp(gap*.09,2.5,6);c.beginPath();pathThrough(c,offs(L.slice(2,9),-1));c.stroke()}   // 아랫니 줄
+    const sh=c.createLinearGradient(0,y0,0,y0+Math.min(18,gap*.5)); sh.addColorStop(0,"rgba(20,4,5,.55)"); sh.addColorStop(1,"rgba(20,4,5,0)");
+    c.fillStyle=sh; c.fillRect(xa-4,y0-2,xb-xa+8,gap+4);
+    c.restore();
+    c.beginPath(); for(let j=0;j<bot.length;j++) j?c.lineTo(bot[j].x,bot[j].y):c.moveTo(bot[j].x,bot[j].y);
+    c.strokeStyle="rgba(70,30,22,.9)"; c.lineWidth=2.4; c.lineJoin="round"; c.lineCap="round"; c.stroke();
+  }else{
+    c.save(); c.shadowColor="rgba(60,25,15,.5)"; c.shadowBlur=2.5; c.beginPath(); slit(); c.fillStyle="rgb(74,34,22)"; c.fill(); c.restore();
+  }
+  if(G.teethAlways) teeth(false); else if(open) teeth(true);
+  // 볼 패드: 원래 그림을 1px 세로 띠로 잘라, 아래 가장자리가 내 윗입술을 따라가게 늘이거나 줄여서 덮음
+  const base=SPR[charKey].img.basic, kk=base.naturalWidth/720, py=G.noseY+3, P0=PADS[who], xe=P0.x0+4*(P0.v.length-1);
+  for(let x=P0.x0;x<xe;x+=1.5){
+    const t=padTop(who,x+.75); if(t==null) continue;
+    const bt=t+dyAt(x+.75); if(bt-py<2||t-py<2) continue;
+    c.globalAlpha=clamp(Math.min(x-P0.x0,xe-x)/10,0,1);
+    c.drawImage(base,x*kk,py*kk,1.5*kk,(t+.5-py)*kk,x,py,1.9,bt+.5-py);
+  }
+  c.globalAlpha=1;
+  // 패드 아래 가장자리를 부드럽게 (띠 경계 계단 숨김)
+  {const pts=[];for(let x=P0.x0+6;x<=xe-6;x+=4){const b=padBot(x);if(b!=null)pts.push({x,y:b})}
+   if(pts.length>2) softStroke(c,()=>pathThrough(c,pts),"rgba(105,62,44,.55)",2.2,2.2);}
+  // 아랫입술 (노돈이는 분홍빛, 노돌콩은 살짝 그늘)
+  softStroke(c,()=>pathThrough(c,offs(bot.filter((_,j)=>j%2===0).slice(1,-1),who==="girl"?3:4)),`rgba(${G.lip},${who==="girl"?.45:.22})`,who==="girl"?5:6,3);
+  // 웃을 때 입꼬리 주름
+  if(sm>.15) for(const [a,b] of [[U[0],U[1]],[U[10],U[9]]]){
+    const dx=a.x-b.x, dy=a.y-b.y, nn=Math.hypot(dx,dy)||1, ux=dx/nn, uy=dy/nn, len=6+14*sm;
+    c.save(); c.strokeStyle=`rgba(95,55,38,${clamp(sm*.9,0,.7)})`; c.lineWidth=2.2; c.lineCap="round";
+    c.beginPath(); c.moveTo(a.x,a.y); c.quadraticCurveTo(a.x+ux*len*.6,a.y+uy*len*.6-len*.25,a.x+ux*len*.7,a.y-len*.75); c.stroke(); c.restore();
+  }
+  // 혀 내밀기: 아랫입술 밖으로 나온 혀
+  if(tongue){
+    const tl=wid*.42, tx=lc.x, ty=lc.y+tl*.42, rx=wid*.21;
+    const tg=c.createLinearGradient(0,lc.y,0,lc.y+tl); tg.addColorStop(0,"#e7707c"); tg.addColorStop(1,"#f39aa4");
+    c.save(); c.beginPath(); c.ellipse(tx,ty,rx,tl*.55,0,0,Math.PI*2); c.fillStyle=tg; c.fill();
+    c.strokeStyle="rgba(150,45,58,.7)"; c.lineWidth=2.2; c.stroke();
+    c.strokeStyle="rgba(170,60,72,.6)"; c.lineWidth=2; c.beginPath(); c.moveTo(tx,ty-tl*.3); c.lineTo(tx,ty+tl*.25); c.stroke(); c.restore();
+    if(G.teethAlways) teeth(false);
+  }
 }
 
 const comp=document.createElement("canvas"); comp.width=720; comp.height=720; const cctx=comp.getContext("2d");
@@ -506,8 +648,13 @@ function composeHead(k,who,S){
   drawSlot(c,who,"eyes",S.eR,{half:"R",tf:{cx:P2.eyes[1][0],cy:P2.eyes[1][1],sx:1,sy:eyeSY.R}});
   drawPatch(c,who,"brows","hole",1);                  // 눈썹 지운 바탕
   drawSlot(c,who,"brows",S.bL,{half:"L",dy:brow.L}); drawSlot(c,who,"brows",S.bR,{half:"R",dy:brow.R});
-  drawPatch(c,who,"mouth","hole",1);                  // 입 지운 바탕
-  drawSlot(c,who,"mouth",S.mo,{flip:true,tf:{cx:360,cy:P2.lipY,sx:mouthSX,sy:mouthSY}});
+  if(S.lm&&imgOk(PIMG[`${who}_mouth_live`])){         // 실시간 입
+    drawPatch(c,who,"mouth","live",1);
+    drawLiveMouth(c,who,S.lm,S.tongue,S.sm);
+  }else{
+    drawPatch(c,who,"mouth","hole",1);                  // 입 지운 바탕
+    drawSlot(c,who,"mouth",S.mo,{flip:true,tf:{cx:360,cy:P2.lipY,sx:mouthSX,sy:mouthSY}});
+  }
   if(blushA>.03){
     for(const [x,y] of P2.cheeks){
       const gr=c.createRadialGradient(x,y,0,x,y,P2.cheekR); gr.addColorStop(0,`rgba(${P2.blush},${.42*blushA})`); gr.addColorStop(1,`rgba(${P2.blush},0)`);
@@ -524,15 +671,15 @@ function composeHead(k,who,S){
 }
 
 /* 휘기 ①: 입을 벌리면 아래턱이 늘어나고, 볼을 부풀리면 볼이 옆으로 */
-function bendRows(who){
-  const P2=PM[who], drop=jawS*40, puff=puffS;
+function bendRows(who,live){
+  const P2=PM[who], drop=live?jawPx:jawS*40, puff=puffS;
   c2ctx.clearRect(0,0,720,780);
   if(drop<.5&&puff<.02){c2ctx.drawImage(comp,0,0);return}
   const B=12, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
-  const dyAt=(y)=>drop*sm(P2.mouthY-30,P2.chinY,y);
+  const st=live?Math.min(jawStart,P2.chinY-30):P2.mouthY-30, dyAt=(y)=>drop*sm(st,P2.chinY,y);
   for(let y=0;y<720;y+=B){
     const y0=y+dyAt(y), y1=y+B+dyAt(y+B), yc=y+B/2;
-    const sx=1+puff*.09*Math.exp(-(((yc-P2.cheekY)/85)**2))+drop*.0012*sm(P2.mouthY-40,P2.mouthY+40,yc)*(1-sm(P2.mouthY+40,P2.chinY,yc));
+    const sx=1+puff*.09*Math.exp(-(((yc-P2.cheekY)/85)**2))+(live?0:drop*.0012*sm(P2.mouthY-40,P2.mouthY+40,yc)*(1-sm(P2.mouthY+40,P2.chinY,yc)));
     c2ctx.drawImage(comp,0,y,720,B,360-360*sx,y0,720*sx,y1-y0+.8);
   }
 }
@@ -556,7 +703,7 @@ function drawPartsChar(c,k,F,X,t,now,dt){
   if(expr!==face.cur){const minor=MINOR.has(expr)&&MINOR.has(face.cur);face.prev=face.cur;face.cur=expr;if(!minor)face.pop=1}
   face.pop=Math.max(0,face.pop-dt*3.2);
   const S=chooseParts(now,X,F,dt,who,expr);
-  composeHead(k,who,S); bendRows(who);
+  composeHead(k,who,S); bendRows(who,!!S.lm);
   // 얼굴을 가까이 대도 머리가 화면 폭을 넘지 않게
   const sc=F.s*M.eyeK/M.eyeD, p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
   c.save();
@@ -824,7 +971,7 @@ function debugBox(now,hasFace){
   const fps=dbgN*1000/(now-dbgT||1), det=dbgDet*1000/(now-dbgT||1); dbgT=now; dbgN=0; dbgDet=0;
   let el=document.getElementById("dbg"); if(!el){el=document.createElement("pre");el.id="dbg";el.style.cssText="position:fixed;left:6px;top:110px;z-index:9999;background:rgba(0,0,0,.7);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;margin:0;pointer-events:none;max-width:70vw;white-space:pre-wrap";document.body.append(el)}
   const k=SPR_META[charKey]?.dir;
-  el.textContent=[`v12.04-g · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
+  el.textContent=[`v12.04-h · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
     `영상 ${source?.videoWidth||source?.naturalWidth}x${source?.videoHeight||source?.naturalHeight} → 캔버스 ${canvas.width}x${canvas.height}`,
     `얼굴 ${hasFace?"O":"X"} · 눈사이 ${pose?pose.s.toFixed(0):"-"}px · 입 ${g("jawOpen").toFixed(2)} · 표정 ${shown}`,
     `그림 ${imgOk(SPR[charKey].img.basic)?"O":"X"} · 부위 ${k&&partsReady(k)?"O":"X"} · 이상한 프레임 ${badFrames}`].join(String.fromCharCode(10));
