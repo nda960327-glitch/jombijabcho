@@ -214,7 +214,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
         <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-e</span></p>
+      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-f</span></p>
     </div>
   </section>
 </div>
@@ -385,7 +385,7 @@ function setSlot(id,want,now,hold,dt,dur){
 const brow={L:0,R:0}, browBase={}, eyeBase={}, eyeSY={L:1,R:1}; let mouthW0=null, mouthSX=1, mouthSY=1; let blushA=0, decoKey=null, decoA=0, decoPop=0, jawS=0, puffS=0;
 
 function chooseParts(now,X,F,dt,who,expr){
-  const sm=(F.smL+F.smR)/2, jaw=g("jawOpen"), funnel=g("mouthFunnel"), pucker=g("mouthPucker");
+  const sm=(F.smL+F.smR)/2, jaw=g("jawOpen"), funnel=LIP.nw<.95?LIP.fn:0, pucker=LIP.nw<.88?LIP.pk:0;   // 평소 기준으로 보정한 값 (입 너비가 안 좁아졌으면 오므림 아님)
   const stretch=(g("mouthStretchLeft")+g("mouthStretchRight"))/2, frown=(F.frL+F.frR)/2;
   const anger=clamp((F.bdL+F.bdR)/2-sm*.7);
   const special=expr==="money"?"coin":expr==="wow"?"special":expr==="tears"?"tears":null;
@@ -441,11 +441,11 @@ function chooseParts(now,X,F,dt,who,expr){
   // 입: 입술 사이 간격(op)과 입 너비(wr)를 직접 잼
   const op=clamp((dist(P[13],P[14])/F.s-.015)/.5), mwNow=dist(P[61],P[291])/F.s;
   if(mouthW0===null) mouthW0=mwNow;
-  if(op<.05&&sm<.25&&pucker<.3) mouthW0+=(mwNow-mouthW0)*Math.min(1,dt*1.2);
+  if(op<.05&&sm<.25&&LIP.pk<.3) mouthW0+=(mwNow-mouthW0)*Math.min(1,dt*1.2);
   const wr=mwNow/mouthW0;
   const so=Math.abs(F.smL-F.smR); let m="closed";
   if(X.tongue) m="tongue";
-  else if(expr==="kiss"||(pucker>.6&&op<.15)) m="kiss";
+  else if(expr==="kiss"||LIP.kiss) m="kiss";
   else if(op>.5&&F.wide>.3) m="gasp";
   else if(op>.3) m=sm>.4?"laugh":funnel>.3?"o":F.wide>.3?"shock":"a";
   else if(op>.11) m=sm>.4?"grin":funnel>.3?"o":pucker>.4?"u":(stretch>.25||wr>1.12)?"e":"talk";
@@ -716,7 +716,7 @@ async function useSource(el,isCamera){
   await modelReady;
   source=el; mirror=isCamera;
   fitCanvas();
-  smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; mouthW0=null;
+  smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; mouthW0=null; lipB.pk=lipB.fn=lipB.w=null;
   intro.hidden=true;
   if(!running){running=true;requestAnimationFrame(loop)}
 }
@@ -819,7 +819,7 @@ function debugBox(now,hasFace){
   const fps=dbgN*1000/(now-dbgT||1), det=dbgDet*1000/(now-dbgT||1); dbgT=now; dbgN=0; dbgDet=0;
   let el=document.getElementById("dbg"); if(!el){el=document.createElement("pre");el.id="dbg";el.style.cssText="position:fixed;left:6px;top:110px;z-index:9999;background:rgba(0,0,0,.7);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;margin:0;pointer-events:none;max-width:70vw;white-space:pre-wrap";document.body.append(el)}
   const k=SPR_META[charKey]?.dir;
-  el.textContent=[`v12.04-e · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
+  el.textContent=[`v12.04-f · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
     `영상 ${source?.videoWidth||source?.naturalWidth}x${source?.videoHeight||source?.naturalHeight} → 캔버스 ${canvas.width}x${canvas.height}`,
     `얼굴 ${hasFace?"O":"X"} · 눈사이 ${pose?pose.s.toFixed(0):"-"}px · 입 ${g("jawOpen").toFixed(2)} · 표정 ${shown}`,
     `그림 ${imgOk(SPR[charKey].img.basic)?"O":"X"} · 부위 ${k&&partsReady(k)?"O":"X"} · 이상한 프레임 ${badFrames}`].join(String.fromCharCode(10));
@@ -839,8 +839,27 @@ function ingest(lms, cats, W, H){
 }
 const g=(n)=>B[n]||0;
 
+/* 입 오므림(pucker)·동그랗게(funnel) 수치는 사람마다 평소 값이 꽤 높게 나와서(가만히 있어도 0.5 넘기도 함)
+   '평소 내 입' 기준으로 얼마나 더 오므렸나 + 실제로 입 너비가 좁아졌나를 같이 봄 */
+const lipB={pk:null,fn:null,w:null}; const LIP={pk:0,fn:0,nw:1,gap:0,kiss:false}; let kissSince=0;
+function lipState(){
+  const pk=g("mouthPucker"), fn=g("mouthFunnel"), w=dist(P[61],P[291])/Math.max(1,dist(P[33],P[263]));
+  if(lipB.pk===null){lipB.pk=pk;lipB.fn=fn;lipB.w=w}
+  const relaxed=g("jawOpen")<.15&&(g("mouthSmileLeft")+g("mouthSmileRight"))/2<.3;
+  const follow=(k,v,up)=>{ lipB[k]+=(v-lipB[k])*(v<lipB[k]?.08:relaxed&&v<lipB[k]+up?.03:.004); };
+  follow("pk",pk,.2); follow("fn",fn,.2);
+  if(relaxed&&Math.abs(w/lipB.w-1)<.08) lipB.w+=(w-lipB.w)*.03;
+  LIP.pk=clamp((pk-lipB.pk)/Math.max(.25,1-lipB.pk)); LIP.fn=clamp((fn-lipB.fn)/Math.max(.25,1-lipB.fn)); LIP.nw=w/lipB.w;
+  LIP.gap=dist(P[13],P[14])/Math.max(1,dist(P[33],P[263]));
+  // 뽀뽀 입: 입술이 붙어 있고(말할 때처럼 벌어진 입은 아님) 입 너비가 확실히 좁아진 채로 잠깐 유지될 때만
+  const k=LIP.pk>.5&&LIP.nw<.88&&LIP.gap<.045, t=performance.now();
+  if(k){ if(!kissSince) kissSince=t; } else kissSince=0;
+  LIP.kiss=k&&t-kissSince>250;
+}
+
 /* ---------- 표정 판정: 지금 어떤 얼굴을 보여 줄지 ---------- */
 function exprState(){
+  lipState();
   const sL=g("mouthSmileLeft"), sR=g("mouthSmileRight"), smile=(sL+sR)/2, jaw=g("jawOpen");
   const bl=g("eyeBlinkLeft"), br=g("eyeBlinkRight");
   const wide=(g("eyeWideLeft")+g("eyeWideRight"))/2, innerUp=g("browInnerUp");
@@ -861,7 +880,7 @@ function exprState(){
   const nowT=performance.now(); if(X.blink){if(!closedSince)closedSince=nowT}else closedSince=0;
   X.sleepy=X.blink&&nowT-closedSince>900&&!X.happy&&!X.joy;
   X.tongue=tongueS>.5||g("tongueOut")>.4;
-  X.kiss=g("mouthPucker")>.65&&jaw<.25;
+  X.kiss=LIP.kiss;   // 평소보다 확실히 오므리고 입 너비도 좁아졌을 때만
   // 우선순위대로 하나 고르기
   X.pick=["tongue","joy","money","wink","angry","tears","panic","smirk","idea","happy","letdown","sleepy","kiss"].find(k=>X[k])||"basic";
   return X;
