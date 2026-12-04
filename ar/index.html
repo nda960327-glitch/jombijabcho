@@ -305,7 +305,7 @@ const ease=(e)=>{const k=1.7;e=clamp(e);return 1+(k+1)*Math.pow(e-1,3)+k*Math.po
 /* ---------- AI로 그린 캐릭터 그림(스프라이트) ---------- */
 const SPR_KEYS=["basic","blink","talk","happy","joy","wow","money","wink","angry","tears","panic","smirk","idea","letdown","sleepy","kiss","tongue"];
 const SHOW_BODY=false;   // 몸통 그림 표시 여부
-const SPR_META={nodon:{dir:"boy",eye:[360,412],eyeD:240,eyeK:1.5,dy:.28,bodyK:3.3,neck:[360,3],neckY:1.2},norakong:{dir:"girl",eye:[355,375],eyeD:220,eyeK:1.6,dy:.5,bodyK:3.1,neck:[360,3],neckY:.95}};
+const SPR_META={nodon:{dir:"boy",eye:[360,412],eyeD:240,eyeK:1.35,dy:.32,bodyK:3.3,neck:[360,3],neckY:1.2},norakong:{dir:"girl",eye:[355,375],eyeD:220,eyeK:1.4,dy:.56,bodyK:3.1,neck:[360,3],neckY:.95}};
 const SPR={};
 for(const k of ORDER){
   const M=SPR_META[k]; SPR[k]={img:{},body:new Image()};
@@ -552,7 +552,8 @@ function drawPartsChar(c,k,F,X,t,now,dt){
   face.pop=Math.max(0,face.pop-dt*3.2);
   const S=chooseParts(now,X,F,dt,who,expr);
   composeHead(k,who,S); bendRows(who);
-  const sc=F.s*M.eyeK/M.eyeD, p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
+  // 얼굴을 가까이 대도 머리가 화면 폭을 넘지 않게
+  const sc=Math.min(F.s*M.eyeK/M.eyeD, canvas.width*.92/720), p=face.pop, pop=1+.08*Math.sin(p*Math.PI)*p;
   c.save();
   c.translate(F.x+F.yaw*F.s*.1,F.y); c.rotate(F.ang+Math.sin(t*1.7)*.012);
   c.translate(0,M.dy*F.s); c.scale(sc*pop,sc*pop);
@@ -689,13 +690,29 @@ $("convBtn").addEventListener("click",convertVideo);
 async function useSource(el,isCamera){
   await modelReady;
   source=el; mirror=isCamera;
-  const w=el.videoWidth||el.naturalWidth, h=el.videoHeight||el.naturalHeight, k=Math.min(1,1280/Math.max(w,h));
-  canvas.width=Math.round(w*k); canvas.height=Math.round(h*k);
+  fitCanvas();
   canvas.classList.toggle("contain",!isCamera);
   smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; mouthW0=null;
   intro.hidden=true;
   if(!running){running=true;requestAnimationFrame(loop)}
 }
+
+/* 카메라는 화면 비율에 맞게 잘라서 씀: 폰 세로 화면에 가로 영상이 확대돼 캐릭터가 넘치던 문제 */
+const VC={sx:0,sy:0,sw:1,sh:1,vw:1,vh:1};
+function fitCanvas(){
+  if(!source) return;
+  const w=source.videoWidth||source.naturalWidth, h=source.videoHeight||source.naturalHeight;
+  let sx=0,sy=0,sw=w,sh=h;
+  if(mirror&&w&&h){
+    const ar=innerWidth/innerHeight, va=w/h;
+    if(va>ar*1.02){sw=Math.round(h*ar);sx=Math.round((w-sw)/2)}
+    else if(va<ar/1.02){sh=Math.round(w/ar);sy=Math.round((h-sh)/2)}
+  }
+  Object.assign(VC,{sx,sy,sw,sh,vw:w,vh:h});
+  const k=Math.min(1,1280/Math.max(sw,sh)), cw=Math.round(sw*k), ch=Math.round(sh*k);
+  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;smLm=null;P=null;pose=null}
+}
+addEventListener("resize",()=>{clearTimeout(fitCanvas.t);fitCanvas.t=setTimeout(fitCanvas,250)});
 
 /* ---------- 메인 루프 ---------- */
 let tsBase=0;
@@ -734,7 +751,8 @@ function step(now,dt){
 
   ctx.save();
   if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
-  ctx.drawImage(source,0,0,W,H);
+  if(VC.vw!==(source.videoWidth||source.naturalWidth)||VC.vh!==(source.videoHeight||source.naturalHeight)) fitCanvas();
+  ctx.drawImage(source,VC.sx,VC.sy,VC.sw,VC.sh,0,0,W,H);
   ctx.restore();
 
   if(hasFace){
@@ -773,7 +791,8 @@ function ingest(lms, cats, W, H){
   const a=clamp(0.35+motion*6,0.35,0.85);
   for(let i=0;i<n;i++){smLm[i*2]+= (lms[i].x-smLm[i*2])*a; smLm[i*2+1]+=(lms[i].y-smLm[i*2+1])*a}
   P=new Array(n);
-  for(let i=0;i<n;i++){const x=smLm[i*2]*W;P[i]={x:mirror?W-x:x,y:smLm[i*2+1]*H}}
+  const ax=VC.vw/VC.sw*W, bx=VC.sx/VC.sw*W, ay=VC.vh/VC.sh*H, by=VC.sy/VC.sh*H;   // 원본 영상 좌표 → 잘린 캔버스 좌표
+  for(let i=0;i<n;i++){const x=smLm[i*2]*ax-bx;P[i]={x:mirror?W-x:x,y:smLm[i*2+1]*ay-by}}
   for(const c of cats){const prev=B[c.categoryName]??c.score;B[c.categoryName]=prev+(c.score-prev)*0.55}
 }
 const g=(n)=>B[n]||0;
