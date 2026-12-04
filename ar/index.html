@@ -215,7 +215,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
         <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-i</span></p>
+      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-j</span></p>
     </div>
   </section>
 </div>
@@ -367,11 +367,18 @@ const PM={   // 그림(720) 기준 위치
   boy:{eyes:[[222,405],[498,405]],lipY:522,mouthY:548,chinY:700,cheekY:505,cheeks:[[178,508],[542,508]],cheekR:64,R:300,blush:"255,105,110"},
   girl:{eyes:[[243,375],[467,375]],lipY:476,mouthY:497,chinY:585,cheekY:452,cheeks:[[205,458],[515,458]],cheekR:54,R:262,blush:"255,110,125"},
 };
-let PARTS=null; const PIMG={};
+let PARTS=null; const PIMG={}, MIMG={};
 fetch("parts/parts.json").then(r=>r.json()).then(j=>{
   PARTS=j;
   for(const who in j) for(const part in j[who]) if(typeof j[who][part]==="object"&&!Array.isArray(j[who][part]))
-    for(const n in j[who][part]){const im=new Image();im.decoding="async";im.src=`parts/${who}_${part}_${n}.webp`;PIMG[`${who}_${part}_${n}`]=im}
+    for(const n in j[who][part]){const im=new Image();im.decoding="async";im.src=`parts/${who}_${part}_${n}.webp`;PIMG[`${who}_${part}_${n}`]=im;
+      if(part==="mouth"&&n!=="hole"&&n!=="live") im.onload=()=>{   // 입 그림에서 코 부분은 투명하게 (입만 키우고 휘기 위해)
+        const r=j[who].mouth[n], cv=document.createElement("canvas"); cv.width=im.naturalWidth; cv.height=im.naturalHeight;
+        const x=cv.getContext("2d"); x.drawImage(im,0,0);
+        const top=(LM[who].noseY+3)-r[1], gr=x.createLinearGradient(0,top,0,top+16); gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(1,"#000");
+        x.globalCompositeOperation="destination-in"; x.fillStyle=gr; x.fillRect(0,0,cv.width,cv.height);
+        MIMG[`${who}_${n}`]=cv;
+      }}
 }).catch(e=>console.warn("부위 그림 없음",e));
 const partsReady=(who)=>!!(PARTS&&PARTS[who]&&imgOk(PIMG[`${who}_eyes_open`])&&imgOk(PIMG[`${who}_mouth_closed`])&&imgOk(PIMG[`${who}_brows_base`]));
 
@@ -460,7 +467,7 @@ function chooseParts(now,X,F,dt,who,expr){
   // 고른 입 그림을 실제 벌린 정도·너비에 맞춰 늘이고 줄임 (조금 벌리면 조금, 많이 벌리면 많이)
   const NOM={closed:0,smile:0,frown:0,pout:0,smirk:0,wobble:.03,kiss:0,u:.04,small:.07,i:.08,grin:.18,talk:.2,e:.2,o:.3,tongue:.15,a:.42,laugh:.42,shock:.42,gasp:.55}[mo.cur]??0;
   const open0=NOM<.02;   // 다문 입은 세로로 늘리지 않음
-  const tY=open0?1:clamp(1+(op-NOM)*1.5,.72,1.45), tX=clamp(1+(wr-1)*(mo.cur==="kiss"||mo.cur==="u"?.4:.85),.82,1.22);
+  const tY=open0?1:clamp(1+(op-NOM)*2.4,.7,1.75), tX=clamp(1+(wr-1)*(mo.cur==="kiss"||mo.cur==="u"?.6:1.3),.78,1.35);
   mouthSY+=(tY-mouthSY)*Math.min(1,dt*20); mouthSX+=(tX-mouthSX)*Math.min(1,dt*14);
   mo.flip=m==="smirk"&&((F.smL>F.smR?"L":"R")!=="R");
   // 볼 홍조, 장식, 턱/볼 휘기 정도
@@ -471,7 +478,7 @@ function chooseParts(now,X,F,dt,who,expr){
   decoA=want&&want===decoKey?Math.min(1,decoA+dt*7):Math.max(0,decoA-dt*6);
   decoPop=Math.max(0,decoPop-dt*3);
   const base={closed:0,smile:0,frown:0,pout:0,smirk:0,u:.02,kiss:0,small:.08,i:.1,grin:.2,talk:.2,e:.2,o:.25,tongue:.15,a:.45,laugh:.45,shock:.45,gasp:.6,wobble:.05}[m]??0;
-  jawS+=(clamp(op-NOM,0,.45)*.8-jawS)*Math.min(1,dt*16);
+  jawS+=(clamp(op-NOM*.6,0,.55)*1.1-jawS)*Math.min(1,dt*16);
   puffS+=(clamp((g("cheekPuff")-.1)/.5)-puffS)*Math.min(1,dt*10);
   let lm=null;
   if(LIVE_MOUTH&&PARTS[who].mouth.live&&P.length>=468){
@@ -640,20 +647,18 @@ function drawSlot(c,who,part,s,opt={}){
 const ease2=(t)=>t*t*(3-2*t);
 
 /* 입 그림 휘기: 내 윗입술 선이 평소보다 x 위치별로 얼마나 올라가고 내려갔는지(가운데 대비)를 입 그림 세로 띠에 적용 */
+const MOUTH_BIG=1.2;   // 입 그림 기본 확대
 function mouthWarpFn(who,lm){
   const A=lm.AX,D=lm.DY, lo=Math.min(A[0],A[10]), hi=Math.max(A[0],A[10]);
   const at=(x)=>{x=clamp(x,lo,hi);for(let i=0;i<10;i++){const a=A[i],b=A[i+1];if((x-a)*(x-b)<=0){const t=b===a?0:(x-a)/(b-a);return D[i]+(D[i+1]-D[i])*t}}return 0};
   const c0=at(LM[who].cx), half=(hi-lo)/2;
-  return (x)=>{const fall=clamp(1-(Math.abs(x-LM[who].cx)-half)/40,0,1); return clamp((at(x)-c0)*.55,-14,9)*fall};
+  return (x)=>{const fall=clamp(1-(Math.abs(x-LM[who].cx)-half*MOUTH_BIG)/40,0,1); return clamp((at((x-LM[who].cx)/MOUTH_BIG+LM[who].cx)-c0)*.95,-24,15)*fall};
 }
 function drawMouthWarp(c,who,name,a,flip,wf){
-  const r=PARTS[who].mouth?.[name], im=PIMG[`${who}_mouth_${name}`];
-  if(!r||!imgOk(im)||a<=0) return;
-  const [x,y,w,h]=r, P2=PM[who], ys=Math.max(y,LM[who].noseY+4), ly=P2.lipY, SX=mouthSX, SY=mouthSY, sw=6;
-  // 휠 게 거의 없으면 한 장으로 (띠 이음새 없이)
-  let mx=0; if(wf) for(let t=x;t<=x+w;t+=12) mx=Math.max(mx,Math.abs(wf(flip?720-t:t)));
-  if(mx<.6){drawPatch(c,who,"mouth",name,a,{flip,tf:{cx:360,cy:ly,sx:SX,sy:SY}});return}
-  c.globalAlpha=a;
+  const r=PARTS[who].mouth?.[name], im=MIMG[`${who}_${name}`];
+  if(!r||!im||a<=0) return;
+  const [x,y,w,h]=r, P2=PM[who], ys=Math.max(y,LM[who].noseY+3), ly=P2.lipY, SX=mouthSX*MOUTH_BIG, SY=mouthSY*MOUTH_BIG, sw=6;
+  c.globalAlpha=a; c.globalCompositeOperation="source-atop";   // 얼굴 밖(턱 아래)으로는 안 나가게
   for(let sx=0;sx<w;sx+=sw){
     const ww=Math.min(sw,w-sx), X=flip?720-(x+sx)-ww:x+sx, Xd=Math.round(360+(X-360)*SX), Wd=Math.round(360+(X+ww-360)*SX)-Xd;   // 띠끼리 겹치지도 비지도 않게 (겹치면 반투명 가장자리가 줄무늬로 보임)
     if(Wd<=0) continue;
@@ -663,11 +668,10 @@ function drawMouthWarp(c,who,name,a,flip,wf){
       else c.drawImage(im,sx,s0-y,ww,s1-s0,Xd,d0,Wd,d1-d0); };
     // ① 코 쪽(위)은 그대로 ② 코 밑~입선은 늘이거나 줄여서 ③ 입선 아래는 통째로 옮김 (입 벌림 크기는 세로 배율)
     const yTop=ys, yL=Math.round(ly+d), yB=Math.round(ly+d+(y+h-ly)*SY);
-    seg(y,ys,y,ys);
     seg(ys,ly,yTop,Math.max(yTop+1,yL));
     seg(ly,y+h,Math.max(yTop+1,yL),yB);
   }
-  c.globalAlpha=1;
+  c.globalAlpha=1; c.globalCompositeOperation="source-over";
 }
 function composeHead(k,who,S){
   const c=cctx, P2=PM[who];
@@ -685,9 +689,10 @@ function composeHead(k,who,S){
     drawPatch(c,who,"mouth","hole",1);                  // 입 지운 바탕
     // 그려 둔 입 그림을 쓰되, 입꼬리·윗입술은 내 입을 따라 살짝 휘게 (한쪽만 올리기, 삐죽 등)
     const wf=S.lm?mouthWarpFn(who,S.lm):null;
+    if(!MIMG[`${who}_${S.mo.cur}`]){drawSlot(c,who,"mouth",S.mo,{flip:true,tf:{cx:360,cy:P2.lipY,sx:mouthSX,sy:mouthSY}})}else{
     if(S.mo.fade<1) drawMouthWarp(c,who,S.mo.prev,1,S.mo.prev==="smirk"&&S.mo.flip,wf);
     drawMouthWarp(c,who,S.mo.cur,S.mo.fade<1?ease2(S.mo.fade):1,S.mo.cur==="smirk"&&S.mo.flip,wf);
-  }
+  }}
   if(blushA>.03){
     for(const [x,y] of P2.cheeks){
       const gr=c.createRadialGradient(x,y,0,x,y,P2.cheekR); gr.addColorStop(0,`rgba(${P2.blush},${.42*blushA})`); gr.addColorStop(1,`rgba(${P2.blush},0)`);
@@ -705,7 +710,7 @@ function composeHead(k,who,S){
 
 /* 휘기 ①: 입을 벌리면 아래턱이 늘어나고, 볼을 부풀리면 볼이 옆으로 */
 function bendRows(who,live){
-  const P2=PM[who], drop=live?jawPx:jawS*40, puff=puffS;
+  const P2=PM[who], drop=live?jawPx:jawS*55, puff=puffS;
   c2ctx.clearRect(0,0,720,780);
   if(drop<.5&&puff<.02){c2ctx.drawImage(comp,0,0);return}
   const B=12, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -1004,7 +1009,7 @@ function debugBox(now,hasFace){
   const fps=dbgN*1000/(now-dbgT||1), det=dbgDet*1000/(now-dbgT||1); dbgT=now; dbgN=0; dbgDet=0;
   let el=document.getElementById("dbg"); if(!el){el=document.createElement("pre");el.id="dbg";el.style.cssText="position:fixed;left:6px;top:110px;z-index:9999;background:rgba(0,0,0,.7);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;margin:0;pointer-events:none;max-width:70vw;white-space:pre-wrap";document.body.append(el)}
   const k=SPR_META[charKey]?.dir;
-  el.textContent=[`v12.04-i · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
+  el.textContent=[`v12.04-j · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
     `영상 ${source?.videoWidth||source?.naturalWidth}x${source?.videoHeight||source?.naturalHeight} → 캔버스 ${canvas.width}x${canvas.height}`,
     `얼굴 ${hasFace?"O":"X"} · 눈사이 ${pose?pose.s.toFixed(0):"-"}px · 입 ${g("jawOpen").toFixed(2)} · 표정 ${shown}`,
     `그림 ${imgOk(SPR[charKey].img.basic)?"O":"X"} · 부위 ${k&&partsReady(k)?"O":"X"} · 이상한 프레임 ${badFrames}`].join(String.fromCharCode(10));
