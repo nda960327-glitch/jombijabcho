@@ -55,6 +55,7 @@ button{font:inherit;cursor:pointer}
 .tab i{font-style:normal;font-size:1.05rem}
 .tab:hover{background:#faf3ea;color:var(--ink)}
 .tab.on{background:var(--ink);color:#fff}
+a.tab,a.tab:hover{text-decoration:none}
 .tbd{position:absolute;top:.15rem;right:.5rem;background:var(--da);color:#fff;border-radius:999px;font-size:.66rem;min-width:1.15rem;padding:0 .3rem;line-height:1.15rem;font-family:Pretendard,sans-serif;font-weight:800;box-shadow:0 0 0 2px #fff}
 
 /* ---------- 도구 줄 ---------- */

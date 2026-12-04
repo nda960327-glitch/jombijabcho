@@ -12,20 +12,22 @@
   "dir": "ltr",
   "categories": ["productivity", "lifestyle"],
   "icons": [
-    { "src": "img/icon-192.png?v=20261204a", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "img/icon-512.png?v=20261204a", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "img/icon-maskable-192.png?v=20261204a", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "img/icon-maskable-512.png?v=20261204a", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "img/favicon.svg?v=20261204a", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "img/icon-192.png?v=20261204b", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png?v=20261204b", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-192.png?v=20261204b", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icon-maskable-512.png?v=20261204b", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/favicon.svg?v=20261204b", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "오늘", "short_name": "오늘", "description": "둘의 오늘 카드·새 소식", "url": "./?view=home",
-      "icons": [{ "src": "img/sc-home.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "AR 얼굴 필터", "short_name": "AR 필터", "description": "내 표정을 노돌콩·노돈이가 따라 해요", "url": "./ar/",
+      "icons": [{ "src": "img/sc-ar.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
     { "name": "다짐 체크", "short_name": "다짐", "description": "오늘 다짐 체크하기", "url": "./?view=pledge",
-      "icons": [{ "src": "img/sc-pledge.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+      "icons": [{ "src": "img/sc-pledge.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
     { "name": "돈 프로젝트", "short_name": "돈", "description": "목표·순수익·돈 기록", "url": "./?view=money",
-      "icons": [{ "src": "img/sc-money.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] },
+      "icons": [{ "src": "img/sc-money.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
     { "name": "명언", "short_name": "명언", "description": "명언 적고 나누기", "url": "./?view=quote",
-      "icons": [{ "src": "img/sc-quote.png?v=20261204a", "sizes": "96x96", "type": "image/png" }] }
+      "icons": [{ "src": "img/sc-quote.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "오늘", "short_name": "오늘", "description": "둘의 오늘 카드·새 소식", "url": "./?view=home",
+      "icons": [{ "src": "img/sc-home.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] }
   ]
 }

@@ -43,6 +43,9 @@ button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-of
 .seal{display:grid;place-items:center;width:34px;height:34px;background:var(--brown);color:var(--gold);font:400 19px/1 var(--display);border-radius:9px;transform:rotate(-4deg)}
 .brand h1{margin:0;font:400 21px/1.1 var(--display);letter-spacing:.01em}
 .brand h1 small{font:500 12px/1 var(--body);color:var(--muted);margin-left:6px}
+.home{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--paper);font:400 26px/1 var(--display);text-decoration:none;padding-bottom:3px;backdrop-filter:blur(8px)}
+a.secondary{text-decoration:none}
+a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999px}
 .modes{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;backdrop-filter:blur(8px)}
 .modes button{border:0;background:none;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:500}
 .modes button.on{background:var(--paper);color:var(--ink)}
@@ -136,7 +139,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-of
   <canvas id="out"></canvas>
 
   <header class="bar">
-    <div class="brand"><span id="brandSeal" class="seal" aria-hidden="true">콩</span><h1>노씨남매<small id="brandName">노돌콩 (동생)</small></h1></div>
+    <div class="brand"><a class="home" href="../" aria-label="노씨 남매 프로젝트로 돌아가기" title="노씨 남매 프로젝트로">‹</a><span id="brandSeal" class="seal" aria-hidden="true">콩</span><h1>노씨남매<small id="brandName">노돌콩 (동생)</small></h1></div>
     <div class="modes" role="group" aria-label="보기 방식">
       <button id="m-mask" data-mode="mask" class="on">캐릭터</button>
       <button id="m-mesh" data-mode="mesh">얼굴 메시</button>
@@ -181,6 +184,7 @@ button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-of
 
   <section id="intro">
     <div class="card">
+      <a class="secondary back-top" href="../">‹ 노씨 남매로</a>
       <div class="faces" id="introFaces" aria-hidden="true"></div>
       <h2>우리는 <em>노씨남매</em>!</h2>
       <p>내 얼굴 위에 동생 노돌콩이나 누나 노돈이가 올라가요. 얼굴의 478개 점과 52가지 표정 수치를 읽어서, 내가 짓는 표정에 맞는 얼굴로 바로바로 바뀌어요. 오른쪽 아래 버튼이나 숫자키 1·2로 캐릭터를 바꿔요.</p>

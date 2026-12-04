@@ -48,6 +48,15 @@ Image.open(f'{t}/mask.png').convert('RGB').resize((96, 96), Image.LANCZOS).save(
 round96('img/chars/don-focus.webp', 'img/sc-pledge.png')   # 진혁(노돌콩) 집중
 round96('img/chars/ra-money.webp', 'img/sc-money.png')     # 도아(노돈이) 돈냄새
 round96('img/chars/ra-think.webp', 'img/sc-quote.png')     # 도아(노돈이) 생각 중
+# AR 필터 — /ar 의 투명 얼굴 둘(노돌콩 대박 + 노돈이 윙크)을 어두운 동그라미 위에
+S = 384; bg = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+m = Image.new('L', (S, S), 0); ImageDraw.Draw(m).ellipse((0, 0, S - 1, S - 1), fill=255)
+bg.paste(Image.new('RGBA', (S, S), (58, 36, 22, 255)), (0, 0), m)
+for f, x in (('ar/sprites/girl_wink.webp', 150), ('ar/sprites/boy_joy.webp', 14)):
+    fc = Image.open(f).convert('RGBA'); fc = fc.crop(fc.getbbox()); fc.thumbnail((232, 232), Image.LANCZOS)
+    bg.alpha_composite(fc, (x, (S - fc.height) // 2 + 10))
+o = Image.new('RGBA', (S, S), (0, 0, 0, 0)); o.paste(bg, (0, 0), m)
+o.resize((96, 96), Image.LANCZOS).save('img/sc-ar.png', optimize=True); print('img/sc-ar.png')
 PY
 # 파비콘 SVG = 로고 그대로, 글자만 = 배경 네모를 뺀 것(아이콘 틀이 쓴다)
 cp img/logo.svg img/favicon.svg
