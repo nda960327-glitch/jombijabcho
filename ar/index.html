@@ -97,7 +97,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
 @keyframes blink{50%{opacity:0}}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 140px);background:var(--paper);color:var(--ink);
   padding:7px 14px;border-radius:999px;font-weight:500;z-index:7;max-width:calc(100vw - 32px);text-align:center}
-#clip{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(14,9,6,.84);backdrop-filter:blur(6px);
+#clip,#callSetup{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(14,9,6,.84);backdrop-filter:blur(6px);
   padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
 .clip-card{width:min(520px,100%);display:grid;gap:12px;background:var(--night);border:1px solid var(--line);border-radius:14px;padding:14px}
 .clip-card h3{margin:0;font:400 20px/1.2 var(--display)}
@@ -136,12 +136,58 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
 @media (max-width:700px){#panel{top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;max-height:45vh}}
 @media (max-width:520px){.tries{grid-template-columns:1fr}.brand h1{font-size:18px}.brand h1 small{display:none}.modes button{padding:6px 10px}#picker button{width:54px;height:54px}}
 @media (prefers-reduced-motion:reduce){.chip{animation:none}}
+
+/* ---------- 📞 남매 AR 영상통화 — 화면 반반 (PC·가로: 왼쪽 상대 · 오른쪽 나 / 폰 세로: 위 상대 · 아래 나) ---------- */
+button.secondary{background:none}
+.callb{border-color:var(--gold)!important;font-weight:600}
+#peerBox{position:absolute;left:0;right:0;top:0;height:50%;overflow:hidden;display:none;background:radial-gradient(ellipse at 50% 45%,#3a2416 0%,var(--night) 75%)}
+#peerVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+#peerVid.on{display:block}
+#peerWait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 64px) 20px 16px}
+#peerFace{width:96px;height:96px;border-radius:24px;background:rgba(251,241,228,.07) center/104% no-repeat;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#peerMsg{font:400 22px/1.25 var(--display)}
+#peerSub{margin:0;color:var(--muted);font-size:13px;max-width:36ch}
+#peerWait .primary{margin-top:6px}
+#peerSound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3}
+.tag{position:absolute;z-index:4;background:rgba(20,14,10,.6);color:var(--paper);font:400 15px/1 var(--display);padding:6px 11px;border-radius:999px;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+#peerTag{left:12px;bottom:10px}
+#meTag{left:12px;top:calc(50% + 10px);display:none}
+body.calling #peerBox,body.calling #meTag{display:block}
+body.calling #out{top:50%;height:50%;object-fit:cover;border-top:2px solid rgba(251,241,228,.8)}
+body.calling #hint{top:75%}
+body.calling #chips{top:calc(50% + 10px)}
+#callFab{position:absolute;right:calc(50% + 52px);bottom:calc(env(safe-area-inset-bottom,0px) + 32px);height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:var(--panel);color:var(--paper);font-weight:600;cursor:pointer;z-index:5;backdrop-filter:blur(8px)}
+#callEnd{position:absolute;right:calc(50% + 52px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:50px;height:50px;border-radius:50%;border:0;background:#e5483d;color:#fff;font-size:22px;cursor:pointer;z-index:5;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#callEnd span{display:block;transform:rotate(135deg)}
+#callMute{position:absolute;right:calc(50% + 114px);bottom:calc(env(safe-area-inset-bottom,0px) + 31px);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--paper);font-size:19px;cursor:pointer;z-index:5;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
+#callMute.off{background:var(--paper)}
+.cs-who{display:flex;gap:8px;flex-wrap:wrap}
+.cs-who .btn2.on{border-color:var(--gold);background:rgba(224,165,38,.18)}
+#csPinIn{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(251,241,228,.06);color:var(--paper);font:inherit;font-size:16px}
+#csErr{color:#ff8f86;margin:0}
+#callSetup .note{margin:0 0 8px}
+@media (orientation:landscape){
+  body.calling #peerBox{right:50%;height:100%}
+  body.calling #out{top:0;left:50%;width:50%;height:100%;border-top:0;border-left:2px solid rgba(251,241,228,.8)}
+  body.calling #hint{top:50%;left:75%}
+  body.calling #chips{left:50%}
+  #meTag{left:calc(50% + 12px);top:calc(env(safe-area-inset-top,0px) + 70px)}
+}
+@media (prefers-reduced-motion:reduce){#peerFace{animation:none}}
 </style>
 </head>
 <body>
 <div id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="out"></canvas>
+  <div id="peerBox">
+    <video id="peerVid" playsinline autoplay></video>
+    <div id="peerWait"><i id="peerFace"></i><b id="peerMsg">통화방 여는 중…</b><p id="peerSub" hidden></p><button id="callInvite" class="primary" hidden>📩 부르기</button></div>
+    <button id="peerSound" class="primary" hidden>🔊 눌러서 소리 켜기</button>
+    <span class="tag" id="peerTag" hidden></span>
+  </div>
+  <span class="tag" id="meTag"></span>
 
   <header class="bar">
     <div class="brand"><a class="home" href="../" aria-label="노씨 남매 프로젝트로 돌아가기" title="노씨 남매 프로젝트로">‹</a><span id="brandSeal" class="seal" aria-hidden="true">콩</span><h1>노씨남매<small id="brandName">노돌콩 (동생)</small></h1></div>
@@ -171,6 +217,9 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
   <button id="shutter" aria-label="사진 저장" title="사진 저장"></button>
   <button id="rec" aria-label="영상 녹화 시작" title="영상 녹화 (R)"></button>
   <div id="recTime" hidden>00:00</div>
+  <button id="callFab" hidden title="남매 AR 영상통화">📞 통화</button>
+  <button id="callMute" hidden aria-label="내 마이크 끄기" title="내 마이크 끄기·켜기">🎤</button>
+  <button id="callEnd" hidden aria-label="통화 끊기" title="통화 끊기"><span>📞</span></button>
   <button id="convBtn" hidden title="이 영상을 처음부터 캐릭터 영상으로 변환">🎬 변환</button>
   <div id="conv" hidden><span id="convTxt">변환 중…</span><button id="convStop" class="btn2">멈추기</button></div>
   <div id="toast" role="status" hidden></div>
@@ -189,6 +238,16 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
     </div>
   </div>
 
+  <div id="callSetup" hidden role="dialog" aria-modal="true" aria-labelledby="csTitle">
+    <div class="clip-card">
+      <h3 id="csTitle">📞 남매 AR 영상통화</h3>
+      <div id="csWho"><p class="note">이 기기는 누구 거예요?</p><div class="cs-who"><button class="btn2" data-me="진혁">진혁 · 노돌콩</button><button class="btn2" data-me="도아">도아 · 노돈이</button></div></div>
+      <div id="csPin"><p class="note">둘만 아는 PIN(노씨 남매 동기화 PIN)으로 둘만의 통화방을 만들어요. 이 브라우저에는 아직 PIN이 없어서 한 번만 넣어 주세요.</p><input id="csPinIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN"></div>
+      <p id="csErr" class="note" hidden></p>
+      <div class="clip-actions"><button id="csGo" class="primary">통화 시작</button><button id="csClose" class="btn2">닫기</button></div>
+    </div>
+  </div>
+
   <section id="intro">
     <div class="card">
       <a class="secondary back-top" href="../">‹ 노씨 남매로</a>
@@ -198,6 +257,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
       <div class="actions">
         <div id="inapp" hidden></div>
         <button id="start" class="primary" disabled>모델 불러오는 중… (처음엔 10초쯤)</button>
+        <button id="callBtn" class="secondary callb" disabled>📞 남매 AR 영상통화</button>
         <label class="secondary">사진·영상 파일로 해 보기<input id="file" type="file" accept="image/*,video/*"></label>
         <label class="secondary conv-in">🎬 내 영상 → 캐릭터 영상 변환<input id="convFile" type="file" accept="video/*"></label>
       </div>
@@ -215,7 +275,7 @@ a.back-top{justify-self:start;padding:7px 14px;font-size:13px;border-radius:999p
         <li><b>두 눈 감기</b><span>노돌콩 꾸벅 · 노돈이 쿨쿨</span></li>
         <li><b>혀 내밀기</b><span>둘 다 메롱</span></li>
       </ul>
-      <p class="note">카메라 영상은 이 기기 안에서만 처리되고 어디로도 보내지 않아요. <span style="opacity:.5">· 버전 12.04-k</span></p>
+      <p class="note">카메라 영상은 이 기기 안에서만 처리돼요. 📞 영상통화 중에만 캐릭터를 씌운 내 화면과 목소리가 상대에게 바로 가요(서버에는 저장 안 됨). <span style="opacity:.5">· 버전 12.08-a</span></p>
     </div>
   </section>
 </div>
@@ -793,10 +853,15 @@ let P=null, smLm=null, B={}, lastSeen=0, lastFrame=performance.now(), lastVideoT
 const parts=[]; const clock={coin:0,spark:0,heart:0,tear:0,z:0};
 let shown="basic", prevShown="basic", fade=1, pending="basic", pendingSince=0, popT=0, winkWas=false, flipWink=false;
 let pose=null, body=null, offline=false, earTw=0; const gaze={x:0,y:0}, eyeFx={kind:null,e:0}, deco={vein:0,sweat:0,idea:0,tears:0};   // 부드럽게 따라가는 스티커 위치·크기·각도
+/* 📞 남매 AR 영상통화 상태 (아래 '남매 AR 영상통화'에서 씀) */
+const CALL={on:false,me:"",other:"",idMe:"",idOther:"",dialer:false,peer:null,mc:null,dc:null,out:null,outAudio:null,remote:null,live:false,wasLive:false,bye:false,
+  muted:false,otherCh:"",otherMuted:false,state:"",timer:0,mcAt:0,dcAt:0,regTry:0,waitSince:0,mix:null,iceT:0};
+let mixing=false;   // 통화 녹화 중: 반반 화면을 매 장면 따로 그림
 
 /* ---------- 모델 ---------- */
 const QS=new URLSearchParams(location.search), DEBUG=QS.has("debug");
 const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const CALL_PX=IS_MOBILE?720:960, MAX_CALL_SEC=IS_MOBILE?300:600;   // 통화 중 내 화면(정사각형) 크기, 통화 녹화 최대 길이
 const WANT_GPU=QS.has("gpu")||(!IS_MOBILE&&!QS.has("cpu"));
 let badFrames=0, dbgFps=0, dbgDet=0;
 const modelReady = (async()=>{
@@ -810,13 +875,14 @@ const modelReady = (async()=>{
   toCPU = async()=>{ usingCPU=true; landmarker = await FaceLandmarker.createFromOptions(fs,opts("CPU")); };
   buildBars();
 })();
-modelReady.then(()=>{startBtn.disabled=false;startBtn.textContent="카메라 켜고 시작";})
+modelReady.then(()=>{startBtn.disabled=false;startBtn.textContent="카메라 켜고 시작";$("callBtn").disabled=false;})
   .catch(e=>{console.error(e);setStatus("모델을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.",true);startBtn.textContent="불러오기 실패";});
 
 function setStatus(t,err=false){statusEl.textContent=t;statusEl.classList.toggle("err",err)}
 
 /* ---------- 입력: 카메라 / 파일 ---------- */
-startBtn.addEventListener("click", async()=>{
+/* 카메라 켜기 — 켜지면 true (📞 영상통화도 이걸로 카메라를 켬) */
+async function openCamera(){
   setStatus("카메라 권한을 요청하는 중…");
   try{
     if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no getUserMedia"),{name:"NoMediaDevices"});
@@ -855,7 +921,9 @@ startBtn.addEventListener("click", async()=>{
     if(!stream&&firstVc){ stream=await open(firstVc); await show(stream); }
     if(!stream) throw Object.assign(new Error("no camera"),{name:"NotFoundError"});
     micTrack = stream.getAudioTracks()[0]||null;
-    useSource(video,true);
+    await useSource(video,true);
+    setStatus("");
+    return true;
   }catch(e){
     console.error(e);
     const msg = {
@@ -865,8 +933,10 @@ startBtn.addEventListener("click", async()=>{
       NoMediaDevices:"이 브라우저에서는 카메라를 쓸 수 없어요. 아이폰은 Safari, 안드로이드는 Chrome으로 열어 주세요.",
     }[e.name] || "카메라를 열 수 없어요 ("+e.name+"). 카메라 연결을 확인하거나 사진·영상 파일로 해 보세요.";
     setStatus(msg, true);
+    return false;
   }
-});
+}
+startBtn.addEventListener("click",()=>openCamera());
 async function loadFile(f){
   const url=URL.createObjectURL(f);
   if(f.type.startsWith("video/")){
@@ -971,6 +1041,7 @@ async function useSource(el,isCamera){
   fitCanvas();
   smLm=null; P=null; pose=null; body=null; parts.length=0; chinBase=null; tongueS=0; for(const k in browBase) delete browBase[k]; for(const k in eyeBase) delete eyeBase[k]; resetLip();
   intro.hidden=true;
+  $("callFab").hidden=!(isCamera&&!CALL.on);   // 📞 통화 버튼은 카메라로 할 때만
   if(!running){running=true;requestAnimationFrame(loop)}
 }
 
@@ -986,14 +1057,15 @@ function fitCanvas(){
   if(!w||!h) return;
   const portraitCam = mirror && innerHeight>innerWidth*1.1;
   let cw,ch;
-  if(portraitCam){
+  if(CALL.on){ cw=ch=CALL_PX; }   // 통화 중: 정사각형 — PC 반쪽(세로로 긴)·폰 반쪽(거의 정사각형) 어디에 꽉 채워도 덜 잘림
+  else if(portraitCam){
     const ca=Math.min(.75,Math.max(9/20,innerWidth/innerHeight));     // 세로 비율 (화면 비율, 9:20~3:4)
     ch=1280; cw=Math.round(ch*ca/2)*2;
   }else{
     const k=Math.min(1,1280/Math.max(w,h)); cw=Math.round(w*k); ch=Math.round(h*k);
   }
   // 영상 배치: 전체가 보이는 크기에서 최대 15%까지만 확대(너무 가까워 보이지 않게), 넘치는 쪽만 살짝 자름
-  const sC=Math.min(cw/w,ch/h), sV=Math.max(cw/w,ch/h), s=Math.min(sV,sC*1.15);
+  const sC=Math.min(cw/w,ch/h), sV=Math.max(cw/w,ch/h), s=CALL.on?sV:Math.min(sV,sC*1.15);   // 통화 중엔 칸을 꽉 채움 (흐린 띠 없이)
   let sx=0,sy=0,sw=w,sh=h,dx,dy,dw=w*s,dh=h*s;
   if(dw>cw){sw=cw/s;sx=(w-sw)/2;dw=cw} dx=(cw-dw)/2;
   if(dh>ch){sh=ch/s;sy=(h-sh)/2;dh=ch} dy=(ch-dh)/2;
@@ -1010,6 +1082,7 @@ function loop(now){
   if(offline) return;
   const dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now;
   step(now,dt);
+  if(mixing) drawMix();   // 통화 녹화: 반반 화면
 }
 function step(now,dt){
   const W=canvas.width,H=canvas.height;
@@ -1022,7 +1095,7 @@ function step(now,dt){
     let res=null;
     if(replay&&isVideo) res=replayAt(source.currentTime+REPLAY_LEAD);   // 영상 변환: 미리 읽어 둔 얼굴
     else if(!switching){
-      try{ res = landmarker.detectForVideo(source, tsBase); }
+      try{ res = CALL.on&&isVideo&&VC.sw*VC.sh<VC.vw*VC.vh*.8 ? detectCrop(source,tsBase) : landmarker.detectForVideo(source, tsBase); }
       catch(e){
         console.error(e);
         if(!usingCPU && toCPU){ switching=true; toCPU().then(()=>{tsBase=0;switching=false}).catch(err=>showErr("얼굴 인식 실패: "+err.message)); }
@@ -1036,8 +1109,9 @@ function step(now,dt){
       else if(++badFrames>8&&!usingCPU&&toCPU&&!switching){ switching=true; console.warn("얼굴 점이 이상해서 CPU로 전환"); toCPU().then(()=>{tsBase=0;switching=false;badFrames=0}); }
     }
   }
-  const hasFace = P && now-lastSeen<400;
-  $("hint").hidden = hasFace || now-lastSeen<700;
+  const hold = CALL.on ? 2500 : 400;   // 통화 중엔 얼굴을 잠깐 놓쳐도 캐릭터를 더 오래 붙잡아 둠 (상대 화면에 맨얼굴이 번쩍 보이지 않게)
+  const hasFace = P && now-lastSeen<hold;
+  $("hint").hidden = hasFace || now-lastSeen<hold+300;
 
   ctx.save();
   if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
@@ -1067,13 +1141,25 @@ function step(now,dt){
   updateUI(now, hasFace);
   if(DEBUG) debugBox(now,hasFace);
 }
+/* 통화 중엔 화면에 보이는 네모만 잘라서 얼굴을 찾음
+   — 얼굴 찾기는 화면 전체를 128칸으로 줄여서 보는데, PC 웹캠(가로로 긴 화면)은 얼굴이 작아 못 찾는 일이 많음.
+     보이는 네모만 넘기면 얼굴이 1.8배쯤 크게 들어감. 찾은 점은 원래 영상 좌표로 되돌려 씀 */
+const detC=document.createElement("canvas"), detX=detC.getContext("2d");
+function detectCrop(src,ts){
+  const sx=VC.sx, sy=VC.sy, sw=VC.sw, sh=VC.sh, k=Math.min(1,480/Math.max(sw,sh)), w=Math.round(sw*k), h=Math.round(sh*k);
+  if(detC.width!==w||detC.height!==h){detC.width=w;detC.height=h}
+  detX.drawImage(src,sx,sy,sw,sh,0,0,w,h);
+  const res=landmarker.detectForVideo(detC,ts), L=res&&res.faceLandmarks&&res.faceLandmarks[0];
+  if(L) for(const p of L){ p.x=(sx+p.x*sw)/VC.vw; p.y=(sy+p.y*sh)/VC.vh; }
+  return res;
+}
 let dbgT=0, dbgN=0;
 function debugBox(now,hasFace){
   dbgN++; if(now-dbgT<500) return;
   const fps=dbgN*1000/(now-dbgT||1), det=dbgDet*1000/(now-dbgT||1); dbgT=now; dbgN=0; dbgDet=0;
   let el=document.getElementById("dbg"); if(!el){el=document.createElement("pre");el.id="dbg";el.style.cssText="position:fixed;left:6px;top:110px;z-index:9999;background:rgba(0,0,0,.7);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;margin:0;pointer-events:none;max-width:70vw;white-space:pre-wrap";document.body.append(el)}
   const k=SPR_META[charKey]?.dir;
-  el.textContent=[`v12.04-k · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
+  el.textContent=[`v12.08-a · ${usingCPU?"CPU":"GPU"} · 화면 ${fps.toFixed(0)}fps · 인식 ${det.toFixed(0)}/s`,
     `영상 ${source?.videoWidth||source?.naturalWidth}x${source?.videoHeight||source?.naturalHeight} → 캔버스 ${canvas.width}x${canvas.height}`,
     `얼굴 ${hasFace?"O":"X"} · 눈사이 ${pose?pose.s.toFixed(0):"-"}px · 입 ${g("jawOpen").toFixed(2)} · 표정 ${shown}`,
     `그림 ${imgOk(SPR[charKey].img.basic)?"O":"X"} · 부위 ${k&&partsReady(k)?"O":"X"} · 이상한 프레임 ${badFrames}`].join(String.fromCharCode(10));
@@ -1690,6 +1776,7 @@ function setChar(k){
   document.querySelectorAll("#picker button").forEach(b=>{const on=b.dataset.char===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   try{localStorage.setItem("nossi-char",k)}catch(e){}
   if(mode!=="mask") setMode("mask");
+  if(CALL.on){ callSend({t:"ch",ch:k}); callTags(); }   // 통화 중이면 상대 화면의 이름표도 바뀜
 }
 for(const k of ORDER){
   const C=CHARS[k], b=document.createElement("button");
@@ -1715,6 +1802,7 @@ const stamp=()=>{const d=new Date(),p=(n)=>String(n).padStart(2,"0");return `${d
 $("shutter").addEventListener("click",()=>{
   if(!source) return;
   const f=$("flash"); f.classList.add("on"); requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove("on")));
+  if(CALL.on){ callPhoto(); return; }   // 통화 중: 반반 화면 그대로
   canvas.toBlob((blob)=>{
     const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
     a.download=`노씨남매-${CHARS[charKey].name}-${stamp()}.png`;
@@ -1750,46 +1838,60 @@ function fileAudioTrack(){   // 영상 파일의 소리를 녹화에 넣기
 }
 async function startRec(){
   if(!source||rec) return;
-  const stream=canvas.captureStream(30);
-  let at=null;
-  if(source===video&&!video.srcObject) at=fileAudioTrack();
-  else{
-    if(!micTrack||micTrack.readyState==="ended"){
-      try{ micTrack=(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})).getAudioTracks()[0]||null; }catch(e){}
+  // 통화 중: 반반 화면(상대+나)과 두 사람 목소리를 함께 녹화
+  const inCall=CALL.on;
+  let stream, at=null, myMix=null;
+  if(inCall){
+    mixStart();
+    stream=mixC.captureStream(30);
+    at=callMixTrack(); myMix=CALL.mix;
+  }else{
+    stream=canvas.captureStream(30);
+    if(source===video&&!video.srcObject) at=fileAudioTrack();
+    else{
+      if(!micTrack||micTrack.readyState==="ended"){
+        try{ micTrack=(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})).getAudioTracks()[0]||null; }catch(e){}
+      }
+      if(micTrack) at=micTrack.clone();
     }
-    if(micTrack) at=micTrack.clone();
   }
-  if(at) stream.addTrack(at); else toast("마이크를 쓸 수 없어서 소리 없이 녹화해요");
-  const r=new MediaRecorder(stream,MIME?{mimeType:MIME,videoBitsPerSecond:5e6}:{videoBitsPerSecond:5e6});
+  if(at) stream.addTrack(at); else toast(inCall?"소리를 담을 수 없어서 소리 없이 녹화해요":"마이크를 쓸 수 없어서 소리 없이 녹화해요");
+  const bps=inCall?4e6:5e6;
+  let r;
+  try{ r=new MediaRecorder(stream,MIME?{mimeType:MIME,videoBitsPerSecond:bps}:{videoBitsPerSecond:bps}); }
+  catch(e){ console.error(e); stream.getTracks().forEach(t=>{ if(t!==fileAudio?.stream.getAudioTracks()[0]) t.stop(); }); if(inCall){mixing=false;mixEnd(myMix)} toast("이 브라우저에서는 녹화를 못 해요"); return; }
   recChunks=[];
   r.ondataavailable=(e)=>{if(e.data&&e.data.size)recChunks.push(e.data)};
   r.onstop=()=>{
     stream.getTracks().forEach(t=>{ if(t.kind==="video"||t!==fileAudio?.stream.getAudioTracks()[0]) t.stop(); });
+    if(inCall) mixEnd(myMix);
     const type=(r.mimeType||MIME||"video/webm").split(";")[0];
-    showClip(new Blob(recChunks,{type}),type,(performance.now()-recStart)/1000);
+    showClip(new Blob(recChunks,{type}),type,(performance.now()-recStart)/1000,inCall);
   };
   r.start(500); rec=r;
   recStart=performance.now();
   recBtn.classList.add("on"); recBtn.setAttribute("aria-label","녹화 멈추기");
   recTime.textContent="00:00"; recTime.hidden=false;
+  const lim=inCall?MAX_CALL_SEC:MAX_SEC;
   recTimer=setInterval(()=>{
     const sec=(performance.now()-recStart)/1000;
     recTime.textContent=mmss(sec);
-    if(sec>=MAX_SEC){toast("3분이 지나 녹화를 멈췄어요");stopRec()}
+    if(sec>=lim){toast(`${Math.round(lim/60)}분이 지나 녹화를 멈췄어요`);stopRec()}
   },250);
 }
 function stopRec(){
   if(!rec) return;
   if(rec.state!=="inactive") rec.stop();
-  rec=null; clearInterval(recTimer);
+  rec=null; mixing=false; clearInterval(recTimer);
   recBtn.classList.remove("on"); recBtn.setAttribute("aria-label","영상 녹화 시작"); recTime.hidden=true;
 }
-function showClip(blob,type,sec){
+function showClip(blob,type,sec,call=false){
   if(!blob.size){toast("녹화된 내용이 없어요. 다시 시도해 주세요");return}
   clipBlob=blob; if(clipUrl) URL.revokeObjectURL(clipUrl); clipUrl=URL.createObjectURL(blob);
   const ext=type.includes("mp4")?"mp4":"webm";
-  clipName=`노씨남매-${CHARS[charKey].name}-${stamp()}.${ext}`;
-  const v=$("clipVideo"); v.src=clipUrl; v.muted=false; v.play().catch(()=>{});
+  clipName=call?`노씨남매-영상통화-${stamp()}.${ext}`:`노씨남매-${CHARS[charKey].name}-${stamp()}.${ext}`;
+  $("clipTitle").textContent=call?"영상통화 녹화":"녹화한 영상";
+  const v=$("clipVideo"); v.src=clipUrl; v.muted=CALL.on; v.play().catch(()=>{});   // 통화 중엔 소리 없이 미리보기 (통화에 섞이지 않게)
   $("clipInfo").textContent=`${mmss(sec)} · ${(blob.size/1048576).toFixed(1)}MB · ${ext.toUpperCase()}`;
   const file=new File([blob],clipName,{type});
   $("clipShare").hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
@@ -1810,8 +1912,412 @@ addEventListener("keydown",(e)=>{
   else if((e.key==="r"||e.key==="R")&&$("clip").hidden&&!recBtn.hidden) rec?stopRec():startRec();
 });
 
+/* ---------- 📞 남매 AR 영상통화 ----------
+   둘 다 이 화면에서 📞를 누르면 이어져요. 화면 반반: PC·가로 화면은 왼쪽 상대·오른쪽 나, 폰 세로 화면은 위 상대·아래 나.
+   - 보내는 건 캐릭터가 그려진 내 화면(캔버스)과 내 목소리뿐이고, 둘 사이에 바로 가요 (WebRTC. PeerJS 서버는 서로 찾을 때만 씀)
+   - 통화방 이름은 둘만 아는 PIN(노씨 남매 동기화 PIN)을 여러 번 섞어 만든 값이라, 공개된 이 코드를 봐도 방을 못 찾아요.
+     상대 방 이름이 아닌 곳에서 온 연결은 받지 않아요
+   - 도아 쪽이 3초마다 걸고, 진혁 쪽은 3초마다 '똑똑'(데이터 연결)을 보내요 → 누가 먼저 들어와 있든 바로 이어짐
+   - 녹화: 반반 화면 그대로 + 두 사람 목소리 (가로 화면이면 1280×720, 세로 화면이면 720×1280) */
+const NM={
+  "진혁":{i:"진혁이",ka:"진혁이가",ul:"진혁이를",rang:"진혁이랑",too:"진혁이도",ege:"진혁이에게",k:"nodon",id:"jh"},
+  "도아":{i:"도아",ka:"도아가",ul:"도아를",rang:"도아랑",too:"도아도",ege:"도아에게",k:"norakong",id:"da"},
+};
+const ME_KEY="myhome.me", PIN_KEY="myhome.pin";   // 노씨 남매 앱과 같은 칸 — 같은 브라우저에서 앱 잠금을 풀어 뒀으면 다시 안 물어봄
+const PEERJS="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js", PEERJS_SRI="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu";
+const lsGet=(k)=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let peerLib=null, callBusy=false, wake=null;
+function loadPeer(){
+  if(window.Peer) return Promise.resolve();
+  return peerLib||(peerLib=new Promise((ok,no)=>{
+    const s=document.createElement("script"); s.src=PEERJS; s.integrity=PEERJS_SRI; s.crossOrigin="anonymous";
+    s.onload=()=>window.Peer?ok():no(new Error("PeerJS"));
+    s.onerror=()=>{peerLib=null;s.remove();no(new Error("PeerJS를 불러오지 못했어요"))};
+    document.head.append(s);
+  }));
+}
+/* 통화방 이름: PIN을 60만 번 섞은 값 — 방 이름만 봐서는 PIN을 거꾸로 알아내기 어렵게 */
+async function roomBase(pin){
+  const te=new TextEncoder();
+  const key=await crypto.subtle.importKey("raw",te.encode(pin),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:te.encode("project27.kr/ar 남매 영상통화 v1"),iterations:600000},key,96);
+  return "nd27"+[...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+/* 화면: 이름표, 기다리는 칸 */
+function callTags(){
+  if(!CALL.on) return;
+  const o=NM[CALL.other], oc=CHARS[CALL.otherCh]||CHARS[o.k];
+  const pt=$("peerTag"); pt.textContent=`${oc.name} · ${CALL.other}${CALL.otherMuted?" 🔇":""}`; pt.hidden=!CALL.live;
+  $("meTag").textContent=`${CHARS[charKey].name} · ${CALL.me}${CALL.muted?" 🔇":""}`;
+}
+function callUI(st,msg=""){
+  if(st==="wait"&&CALL.state!=="wait") CALL.waitSince=Date.now();
+  CALL.state=st;
+  const o=NM[CALL.other]||NM["진혁"];
+  $("peerWait").hidden=st==="live";
+  $("peerFace").style.backgroundImage=`url(sprites/${SPR_META[o.k].dir}_basic.webp)`;
+  let head="", sub=msg;
+  if(st==="reg") head="통화방 여는 중…";
+  else if(st==="wait"){
+    if(CALL.wasLive){ head="연결이 끊겼어요 · 다시 잇는 중…"; sub=`${o.ka} 창을 닫았으면, 다시 📞를 누를 때 바로 이어져요`; }
+    else{
+      head=`${o.ul} 기다리는 중…`;
+      sub=Date.now()-CALL.waitSince>40000
+        ? `오래 걸리면: ${o.i} 쪽에서도 노씨 남매 앱 잠금을 같은 PIN으로 풀었는지 봐 주세요. PIN이 다르면 서로 못 만나요.`
+        : `${o.too} 📞 통화를 누르면 바로 이어져요`;
+    }
+  }
+  else if(st==="bye"){ head=`${o.ka} 통화를 끊었어요`; sub=`${o.too} 다시 📞를 누르면 바로 이어져요`; }
+  else if(st==="err") head="통화를 열지 못했어요";
+  $("peerMsg").textContent=head;
+  const s=$("peerSub"); s.textContent=sub; s.hidden=!sub;
+  const inv=$("callInvite"); inv.hidden=!(st==="wait"||st==="bye"); inv.textContent=`📩 ${o.i} 부르기`;
+}
+async function keepAwake(){ try{ if(navigator.wakeLock&&(!wake||wake.released)) wake=await navigator.wakeLock.request("screen"); }catch(e){} }   // 통화 중 화면 꺼짐 막기
+function letGoAwake(){ try{ wake&&wake.release() }catch(e){} wake=null; }
+
+/* 시작: 누구인지·PIN 확인 → 카메라 → 통화 */
+function callLabel(){
+  const me=lsGet(ME_KEY), o=NM[me==="진혁"?"도아":me==="도아"?"진혁":""];
+  $("callBtn").textContent=o?`📞 ${o.rang} AR 영상통화`:"📞 남매 AR 영상통화";
+  $("callFab").title=o?`${o.rang} AR 영상통화`:"남매 AR 영상통화";
+}
+async function callFlow(){
+  if(CALL.on||callBusy) return;
+  const me=lsGet(ME_KEY), pin=lsGet(PIN_KEY).trim();
+  if(!NM[me]||!pin){ openSetup(); return; }
+  callBusy=true;
+  try{
+    const camOn=source===video&&video.srcObject&&video.srcObject.getVideoTracks().some(t=>t.readyState==="live");
+    if(!camOn){ $("callBtn").disabled=true; const ok=await openCamera(); $("callBtn").disabled=false; if(!ok) return; }
+    await startCall(me,pin);
+  }finally{ callBusy=false; }
+}
+let csMe="";
+function openSetup(){
+  const me=lsGet(ME_KEY), hasPin=!!lsGet(PIN_KEY).trim();
+  csMe=NM[me]?me:"";
+  $("csWho").hidden=!!NM[me]; $("csPin").hidden=hasPin;
+  document.querySelectorAll("#csWho [data-me]").forEach(b=>{const on=b.dataset.me===csMe;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $("csErr").hidden=true; $("csPinIn").value="";
+  $("callSetup").hidden=false;
+  (!NM[me]?document.querySelector("#csWho [data-me]"):!hasPin?$("csPinIn"):$("csGo")).focus();
+}
+function closeSetup(){ $("csPinIn").value=""; $("callSetup").hidden=true; }
+document.querySelectorAll("#csWho [data-me]").forEach(b=>b.addEventListener("click",()=>{
+  csMe=b.dataset.me;
+  document.querySelectorAll("#csWho [data-me]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});
+}));
+$("csGo").addEventListener("click",()=>{
+  const needMe=!$("csWho").hidden, needPin=!$("csPin").hidden, pin=$("csPinIn").value.trim();
+  const err=(t)=>{const e=$("csErr");e.textContent=t;e.hidden=false};
+  if(needMe&&!NM[csMe]) return err("이 기기가 누구 건지 골라 주세요");
+  if(needPin&&!pin) return err("PIN을 넣어 주세요");
+  if(needMe) lsSet(ME_KEY,csMe);
+  if(needPin) lsSet(PIN_KEY,pin);
+  closeSetup(); callLabel(); callFlow();
+});
+$("csClose").addEventListener("click",closeSetup);
+$("csPinIn").addEventListener("keydown",(e)=>{if(e.key==="Enter")$("csGo").click()});
+$("callSetup").addEventListener("keydown",(e)=>{if(e.key==="Escape")closeSetup()});
+
+async function startCall(me,pin){
+  if(CALL.on) return;
+  if(rec) stopRec();   // 혼자 녹화하던 건 먼저 끝냄 (화면 크기가 바뀌어서)
+  Object.assign(CALL,{on:true,me,other:me==="진혁"?"도아":"진혁",live:false,wasLive:false,bye:false,muted:false,otherCh:"",otherMuted:false,
+    regTry:0,waitSince:0,mc:null,dc:null,remote:null,out:null,outAudio:null,state:""});
+  document.body.classList.add("calling");
+  $("callFab").hidden=true; $("convBtn").hidden=true; $("callEnd").hidden=false;
+  const mb=$("callMute"); mb.hidden=false; mb.classList.remove("off"); mb.textContent="🎤"; mb.setAttribute("aria-pressed","false"); mb.setAttribute("aria-label","내 마이크 끄기");
+  setChar(NM[me].k);   // 내 캐릭터로 (오른쪽 아래에서 바꿀 수 있음)
+  fitCanvas(); callUI("reg"); callTags(); keepAwake();
+  // 보낼 것: 캐릭터가 그려진 화면 + 내 목소리
+  if(!micTrack||micTrack.readyState==="ended"){
+    try{ micTrack=(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})).getAudioTracks()[0]||null; }catch(e){ micTrack=null; }
+  }
+  if(!CALL.on) return;
+  const vt=canvas.captureStream(30).getVideoTracks()[0];
+  try{ vt.contentHint="motion"; }catch(e){}
+  const at=micTrack?micTrack.clone():null;
+  if(!at) toast("마이크를 쓸 수 없어서 내 목소리는 안 가요");
+  CALL.out=new MediaStream(at?[vt,at]:[vt]); CALL.outAudio=at;
+  try{
+    const base=await roomBase(pin);
+    CALL.idMe=base+NM[me].id; CALL.idOther=base+NM[CALL.other].id; CALL.dialer=CALL.idMe<CALL.idOther;
+    await loadPeer();
+  }catch(e){
+    console.error(e);
+    if(CALL.on) callUI("err","인터넷 연결을 확인하고, 빨간 버튼으로 끊었다가 다시 걸어 주세요.");
+    return;
+  }
+  if(!CALL.on) return;
+  callRegister();
+  clearInterval(CALL.timer); CALL.timer=setInterval(callTick,3000);
+}
+function callRegister(){
+  if(!CALL.on||!window.Peer||(CALL.peer&&!CALL.peer.destroyed)) return;
+  if(!CALL.live) callUI("reg");
+  const p=new window.Peer(CALL.idMe,{debug:DEBUG?2:0});
+  CALL.peer=p;
+  p.on("open",()=>{ if(p!==CALL.peer) return; CALL.regTry=0; if(!CALL.live) callUI(CALL.bye?"bye":"wait"); callTick(); });
+  p.on("call",(mc)=>{ if(p!==CALL.peer||!CALL.on||mc.peer!==CALL.idOther){ try{mc.close()}catch(e){} return; } answer(mc); });
+  p.on("connection",(dc)=>{
+    if(p!==CALL.peer||!CALL.on||dc.peer!==CALL.idOther){ try{dc.close()}catch(e){} return; }
+    setDc(dc);
+    if(CALL.dialer&&!CALL.live&&(!CALL.mc||Date.now()-CALL.mcAt>4000)) dial();   // 똑똑 → 바로 걸기
+  });
+  p.on("disconnected",()=>{ if(p===CALL.peer) setTimeout(()=>{ if(p===CALL.peer&&p.disconnected&&!p.destroyed) try{p.reconnect()}catch(e){} },3000); });
+  p.on("close",()=>{ if(p===CALL.peer){ CALL.peer=null; if(CALL.on) setTimeout(callRegister,3000); } });
+  p.on("error",(err)=>{
+    if(p!==CALL.peer) return;
+    const t=err&&err.type;
+    if(DEBUG) console.warn("통화",t,err&&err.message);
+    if(t==="peer-unavailable"){   // 상대가 아직 없음 (서버가 5초쯤 뒤에 알려 줌 — 그보다 새로 건 건 그대로 둠)
+      const now=Date.now();
+      if(CALL.mc&&!CALL.live&&now-CALL.mcAt>4000){ const m=CALL.mc; CALL.mc=null; try{m.close()}catch(e){} }
+      if(CALL.dc&&!CALL.dc.open&&now-CALL.dcAt>4000){ const d=CALL.dc; CALL.dc=null; try{d.close()}catch(e){} }
+      if(!CALL.live) callUI(CALL.bye?"bye":"wait");
+      return;
+    }
+    if(t==="unavailable-id"){   // 같은 이름의 방이 이미 열려 있음: 방금 닫은 창이면 서버가 곧 놓아 줌
+      CALL.peer=null; try{p.destroy()}catch(e){}
+      if(++CALL.regTry<=15){ callUI("reg","다른 창이나 기기에서 이 통화를 열어 두었으면 닫아 주세요 · 다시 여는 중…"); setTimeout(callRegister,4000); }
+      else callUI("err",`다른 창이나 기기에서 이미 ${CALL.me} 이름으로 통화를 열어 두었어요. 그 창을 닫고 빨간 버튼으로 끊었다가 다시 걸어 주세요.`);
+      return;
+    }
+    if(t==="browser-incompatible"){ callUI("err","이 브라우저는 영상통화를 못 해요. Chrome이나 Safari 최신 버전으로 열어 주세요."); return; }
+    // 그 밖(인터넷·서버 문제)은 'disconnected'·'close'에서 다시 연결
+  });
+}
+function callTick(){
+  if(!CALL.on) return;
+  const p=CALL.peer; if(!p||!p.open) return;
+  const now=Date.now(), slow=CALL.state==="wait"&&now-CALL.waitSince>180000;   // 3분 넘게 기다리면 15초마다만
+  if(CALL.dialer){
+    if(!CALL.live&&(CALL.mc?now-CALL.mcAt>20000:(!slow||now-CALL.mcAt>15000))) dial();
+  }else if(!(CALL.dc&&CALL.dc.open)&&(CALL.dc?now-CALL.dcAt>8000:(!slow||now-CALL.dcAt>15000))) knock();
+  if(CALL.state==="wait") callUI("wait");   // 오래 기다리면 도움말로 바뀜
+}
+function dial(){
+  const p=CALL.peer; if(!CALL.on||!p||!p.open||!CALL.out||CALL.live) return;
+  if(CALL.mc){ const old=CALL.mc; CALL.mc=null; try{old.close()}catch(e){} }
+  CALL.mcAt=Date.now();
+  let mc=null; try{ mc=p.call(CALL.idOther,CALL.out); }catch(e){ console.warn(e); }
+  if(mc){ setMc(mc); watchIce(mc); }
+}
+function answer(mc){
+  if(CALL.mc&&CALL.mc!==mc){ const old=CALL.mc; CALL.mc=null; try{old.close()}catch(e){} }
+  CALL.mcAt=Date.now(); setMc(mc);
+  try{ mc.answer(CALL.out); }catch(e){ console.warn(e); }
+  watchIce(mc);
+}
+function setMc(mc){
+  CALL.mc=mc;
+  mc.on("stream",(st)=>{ if(mc===CALL.mc) showRemote(st); });
+  mc.on("close",()=>{ if(mc===CALL.mc) dropMedia(); });
+  mc.on("error",(e)=>{ if(DEBUG) console.warn("통화 연결",e&&e.type); if(mc===CALL.mc) dropMedia(); });
+}
+function watchIce(mc){   // 연결이 끊기면(5초 넘게) 내려놓고 다시 걺
+  const pc=mc.peerConnection; if(!pc) return;
+  pc.addEventListener("iceconnectionstatechange",()=>{
+    if(mc!==CALL.mc) return;
+    const s=pc.iceConnectionState; clearTimeout(CALL.iceT);
+    if(s==="failed"||s==="closed") dropMedia();
+    else if(s==="disconnected") CALL.iceT=setTimeout(()=>{ if(mc===CALL.mc&&pc.iceConnectionState==="disconnected") dropMedia(); },5000);
+  });
+}
+function knock(){
+  const p=CALL.peer; if(!CALL.on||!p||!p.open) return;
+  if(CALL.dc){ const old=CALL.dc; CALL.dc=null; try{old.close()}catch(e){} }
+  CALL.dcAt=Date.now();
+  let dc=null; try{ dc=p.connect(CALL.idOther,{reliable:true}); }catch(e){ console.warn(e); }
+  if(dc) setDc(dc);
+}
+function setDc(dc){
+  if(CALL.dc&&CALL.dc!==dc){ const old=CALL.dc; CALL.dc=null; try{old.close()}catch(e){} }
+  CALL.dc=dc;
+  dc.on("open",()=>{ if(dc===CALL.dc) callSend({t:"hi",ch:charKey,mute:CALL.muted}); });
+  dc.on("data",(m)=>{ if(dc===CALL.dc) onCallData(m); });
+  dc.on("close",()=>{ if(dc===CALL.dc) CALL.dc=null; });
+  dc.on("error",()=>{ if(dc===CALL.dc) CALL.dc=null; });
+}
+function callSend(m){ const dc=CALL.dc; if(dc&&dc.open) try{dc.send(m)}catch(e){} }
+function onCallData(m){   // 상대가 보내는 건 정해진 값만 씀
+  if(!m||typeof m!=="object") return;
+  if((m.t==="hi"||m.t==="ch")&&CHARS[m.ch]) CALL.otherCh=m.ch;
+  if(m.t==="hi"||m.t==="mute") CALL.otherMuted=m.mute===true;
+  if(m.t==="bye"){ CALL.bye=true; dropMedia(); }
+  callTags();
+}
+function dropMedia(){
+  clearTimeout(CALL.iceT);
+  const mc=CALL.mc; CALL.mc=null;
+  if(mc) try{mc.close()}catch(e){}
+  if(CALL.live){
+    CALL.live=false; CALL.remote=null;
+    const v=$("peerVid"); v.classList.remove("on"); v.srcObject=null;
+    $("peerSound").hidden=true;
+    if(mixing) mixAddRemote();
+  }
+  if(CALL.on){ callUI(CALL.bye?"bye":"wait"); callTags(); if(CALL.dialer) setTimeout(callTick,800); }
+}
+function showRemote(st){
+  if(!CALL.on||!st) return;
+  const v=$("peerVid"), fresh=v.srcObject!==st, was=CALL.state==="live";
+  CALL.remote=st; CALL.live=true; CALL.wasLive=true; CALL.bye=false; clearTimeout(CALL.iceT);
+  if(fresh){
+    v.srcObject=st; v.muted=false;
+    v.play().then(()=>{$("peerSound").hidden=true}).catch((e)=>{   // 소리 자동 재생이 막히면: 소리 없이 틀고 '소리 켜기' 버튼
+      if(e&&e.name!=="NotAllowedError") return;
+      v.muted=true; v.play().catch(()=>{}); $("peerSound").hidden=false;
+    });
+  }
+  v.classList.add("on");
+  if(!was){ callUI("live"); toast(`${NM[CALL.other].rang} 연결됐어요`); }
+  callTags();
+  if(mixing) mixAddRemote();
+}
+function hangUp(fast=false){
+  if(!CALL.on) return;
+  if(rec&&mixing) stopRec();   // 통화 녹화는 여기서 끝 → 저장 화면
+  callSend({t:"bye"});
+  CALL.on=false;
+  clearInterval(CALL.timer); CALL.timer=0; clearTimeout(CALL.iceT);
+  const p=CALL.peer, mc=CALL.mc; CALL.peer=CALL.mc=CALL.dc=null;
+  const end=()=>{ try{mc&&mc.close()}catch(e){} try{p&&p.destroy()}catch(e){} };
+  if(fast) end(); else setTimeout(end,400);   // '끊었어요'가 상대에게 갈 틈
+  if(CALL.out) CALL.out.getTracks().forEach(t=>t.stop());
+  CALL.out=CALL.outAudio=CALL.remote=null; CALL.live=false; CALL.state="";
+  const v=$("peerVid"); v.pause(); v.srcObject=null; v.classList.remove("on");
+  $("peerSound").hidden=true; $("peerTag").hidden=true;
+  document.body.classList.remove("calling");
+  $("callEnd").hidden=true; $("callMute").hidden=true;
+  $("callFab").hidden=!(source===video&&video.srcObject);
+  letGoAwake();
+  fitCanvas();
+}
+
+/* 반반 화면 그리기 (녹화·사진) */
+const mixC=document.createElement("canvas"), mixX=mixC.getContext("2d");
+const mixSize=()=>innerWidth>=innerHeight?[1280,720]:[720,1280];
+function coverDraw(x,src,sw,sh,dx,dy,dw,dh){
+  if(!sw||!sh) return;
+  const s=Math.max(dw/sw,dh/sh), w=dw/s, h=dh/s;
+  x.drawImage(src,(sw-w)/2,(sh-h)/2,w,h,dx,dy,dw,dh);
+}
+function tagDraw(x,t,px,py){
+  if(!t) return;
+  x.font='400 30px "Jua",sans-serif'; x.textBaseline="middle"; x.textAlign="left";
+  const w=x.measureText(t).width+28, h=46;
+  x.fillStyle="rgba(20,14,10,.6)"; rr(x,px,py,w,h,23); x.fill();
+  x.fillStyle="#fbf1e4"; x.fillText(t,px+14,py+h/2+1);
+}
+function composeCall(x,W,H){
+  const land=W>=H, hw=land?W/2:W, hh=land?H:H/2, o=NM[CALL.other], pv=$("peerVid");
+  x.fillStyle="#1a120d"; x.fillRect(0,0,W,H);
+  if(CALL.live&&pv.readyState>=2&&pv.videoWidth) coverDraw(x,pv,pv.videoWidth,pv.videoHeight,0,0,hw,hh);
+  else{   // 아직 안 들어왔으면 상대 캐릭터 그림
+    x.fillStyle=rgrad(x,hw/2,hh*.45,0,Math.max(hw,hh)*.75,[[0,"#3a2416"],[1,"#1a120d"]]); x.fillRect(0,0,hw,hh);
+    const im=o&&SPR[o.k].img.basic;
+    if(imgOk(im)){ const s=Math.min(hw,hh)*.5, ih=s*im.naturalHeight/im.naturalWidth; x.drawImage(im,(hw-s)/2,(hh-ih)/2,s,ih); }
+  }
+  const mx=land?hw:0, my=land?0:hh;
+  coverDraw(x,canvas,canvas.width,canvas.height,mx,my,hw,hh);
+  x.fillStyle="rgba(251,241,228,.85)"; if(land) x.fillRect(hw-2,0,4,H); else x.fillRect(0,hh-2,W,4);
+  if(CALL.live) tagDraw(x,$("peerTag").textContent,16,hh-62);
+  tagDraw(x,$("meTag").textContent,mx+16,my+16);
+}
+function drawMix(){ composeCall(mixX,mixC.width,mixC.height); }
+function mixStart(){ const [W,H]=mixSize(); mixC.width=W; mixC.height=H; drawMix(); mixing=true; }
+/* 녹화 소리: 내 마이크(음소거면 0) + 상대 목소리를 섞음 */
+function callMixTrack(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const dest=audioCtx.createMediaStreamDestination(), gain=audioCtx.createGain();
+    gain.gain.value=CALL.muted?0:1; gain.connect(dest);
+    let mic=null;
+    if(micTrack&&micTrack.readyState==="live"){ mic=audioCtx.createMediaStreamSource(new MediaStream([micTrack])); mic.connect(gain); }
+    CALL.mix={dest,gain,mic,rem:null,remTrack:null};
+    mixAddRemote();
+    return dest.stream.getAudioTracks()[0]||null;
+  }catch(e){ console.warn(e); return null; }
+}
+function mixAddRemote(){   // 녹화 도중에 상대가 들어오거나 다시 이어져도 목소리가 들어가게
+  const M=CALL.mix; if(!M) return;
+  const t=CALL.live&&CALL.remote?CALL.remote.getAudioTracks()[0]:null;
+  if(t&&t===M.remTrack) return;
+  if(M.rem){ try{M.rem.disconnect()}catch(e){} M.rem=null; M.remTrack=null; }
+  if(t){ try{ M.rem=audioCtx.createMediaStreamSource(new MediaStream([t])); M.rem.connect(M.dest); M.remTrack=t; }catch(e){ console.warn(e); } }
+}
+function mixEnd(M){
+  if(!M) return;
+  if(CALL.mix===M) CALL.mix=null;
+  for(const n of [M.mic,M.rem,M.gain]) if(n) try{n.disconnect()}catch(e){}
+}
+function callPhoto(){
+  const [W,H]=mixSize(), c=document.createElement("canvas"); c.width=W; c.height=H;
+  composeCall(c.getContext("2d"),W,H);
+  c.toBlob((blob)=>{
+    if(!blob) return;
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download=`노씨남매-영상통화-${stamp()}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },"image/png");
+}
+
+/* 버튼 */
+$("callBtn").addEventListener("click",callFlow);
+$("callFab").addEventListener("click",callFlow);
+$("callEnd").addEventListener("click",()=>hangUp());
+$("callMute").addEventListener("click",()=>{
+  if(!CALL.on) return;
+  CALL.muted=!CALL.muted;
+  if(CALL.outAudio) CALL.outAudio.enabled=!CALL.muted;
+  if(CALL.mix) CALL.mix.gain.gain.value=CALL.muted?0:1;
+  const b=$("callMute"); b.classList.toggle("off",CALL.muted); b.textContent=CALL.muted?"🔇":"🎤";
+  b.setAttribute("aria-pressed",CALL.muted); b.setAttribute("aria-label",CALL.muted?"내 마이크 켜기":"내 마이크 끄기");
+  callSend({t:"mute",mute:CALL.muted}); callTags();
+  toast(CALL.muted?"내 마이크를 껐어요":"내 마이크를 켰어요");
+});
+$("peerSound").addEventListener("click",()=>{ const v=$("peerVid"); v.muted=false; v.play().catch(()=>{}); $("peerSound").hidden=true; });
+$("callInvite").addEventListener("click",async()=>{
+  if(!CALL.on) return;
+  const o=NM[CALL.other], url=location.origin+location.pathname+"?call";
+  const text=`📞 ${NM[CALL.me].ka} 노씨남매 AR 영상통화에서 기다리는 중! 눌러서 들어와`;
+  if(IS_MOBILE&&navigator.share){ try{ await navigator.share({title:"노씨남매 AR 영상통화",text,url}); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(text+" → "+url); toast(`링크를 복사했어요. 카톡으로 ${o.ege} 보내 주세요`); }
+  catch(e){ toast(url); }
+});
+addEventListener("pagehide",()=>hangUp(true));
+document.addEventListener("visibilitychange",()=>{ if(CALL.on&&document.visibilityState==="visible") keepAwake(); });
+// PC에서 통화 중에 다른 탭을 보면 화면 그리기(requestAnimationFrame)가 멈춰 상대 화면의 내 캐릭터가 굳음 → 그동안은 타이머로 그림
+setInterval(()=>{
+  if(!CALL.on||!document.hidden||offline||!running) return;
+  const now=performance.now(), dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now;
+  step(now,dt); if(mixing) drawMix();
+},33);
+if(QS.has("call")){   // 📞 링크로 들어오면 통화 버튼이 먼저
+  const b=$("callBtn"); b.classList.replace("secondary","primary"); startBtn.classList.replace("primary","secondary"); startBtn.before(b);
+}
+callLabel();
+
 // 테스트용으로 내부 상태 노출
-window.__mask={get face(){return !!P},get blend(){return B},get shown(){return shown},setChar,portrait,
+window.__mask={get face(){return !!P},get seenAgo(){return Math.round(performance.now()-lastSeen)},get blend(){return B},get shown(){return shown},setChar,portrait,
+  call(){const v=$("peerVid");return{on:CALL.on,state:CALL.state,live:CALL.live,dialer:CALL.dialer,peer:!!(CALL.peer&&CALL.peer.open),dc:!!(CALL.dc&&CALL.dc.open),
+    vw:v.videoWidth,vh:v.videoHeight,t:+v.currentTime.toFixed(2),vmuted:v.muted,cw:canvas.width,ch:canvas.height,mixing,rec:!!rec,otherCh:CALL.otherCh,otherMuted:CALL.otherMuted,
+    msg:$("peerMsg").textContent,sub:$("peerSub").textContent,src:[video.videoWidth,video.videoHeight],mixRem:!!(CALL.mix&&CALL.mix.remTrack)}},
+  async callStats(){   // 보내고 받는 영상 크기·초당 장면 수·화질이 떨어진 이유
+    const pc=CALL.mc&&CALL.mc.peerConnection; if(!pc) return null; const r={};
+    (await pc.getStats()).forEach(s=>{
+      if(s.type==="candidate-pair"&&s.nominated&&s.state==="succeeded") r.kbps=Math.round((s.availableOutgoingBitrate||0)/1000);
+      if(s.kind!=="video") return;
+      if(s.type==="outbound-rtp") r.out={w:s.frameWidth,h:s.frameHeight,fps:s.framesPerSecond,lim:s.qualityLimitationReason,enc:s.encoderImplementation,n:s.framesSent};
+      if(s.type==="inbound-rtp") r.in={w:s.frameWidth,h:s.frameHeight,fps:s.framesPerSecond,n:s.framesDecoded}; });
+    return r;
+  },
+  hangUp:()=>hangUp(),
   // 영상 파일을 한 장면씩 처리해서 저장 (개발용)
   async offline(fps=30,post="/_save/"){
     const v=source; offline=true; v.pause(); const n=Math.floor(v.duration*fps), log=[], t0=Math.max(tsBase+1,performance.now());   // 얼굴 인식 시각은 실제 장면 간격대로 (1ms씩 늘리면 인식기 자체가 심하게 부드럽게 만들어 늦어짐)
