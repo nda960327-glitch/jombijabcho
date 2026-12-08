@@ -10,7 +10,7 @@
 - `js/app.js` — 저장·동기화(둘이 고쳐도 항목마다 합침) + 플래너 서버(`/admin/opscal…`)를 브라우저 안에서 흉내 내는 로컬 창구 + 주간 마감 보고
 - `js/planner.js` — 주간·월간 플래너 화면, 탭 전환 (누구 칸·거르기·댓글 수). 주간 보기 맨 아래는 together.js 의 `W.T.weekMore`
 - `js/together.js` — 🏠 오늘 · 💰 돈 프로젝트 · ✍️ 명언 · 📝 한 주 돌아보기·💌 응원(주간 화면 아래) · 💬 댓글 · ❤️ 하트 · 📣 새 소식 (🔥 다짐은 2026-12-08 없앰 — 기록은 시트에 남아 있음)
-- `ar/index.html` — 📸 AR 얼굴 필터(내 표정을 노돌콩·노돈이가 따라 함 · 사진 · 녹화 · 영상 변환, MediaPipe) + 📞 남매 AR 영상통화(`ar/?call` — PeerJS 로 두 기기를 바로 잇고 반반 화면을 녹화). 통화방은 앱의 '이 기기는 누구?'(`myhome.me`)와 PIN(`myhome.pin`)으로 정해짐. 메뉴의 📸 AR · 📞 통화가 여기로 옴
+- `ar/index.html` — 📸 AR 얼굴 필터(내 표정을 노돌콩·노돈이가 따라 함 · 사진 · 녹화 · 영상 변환, MediaPipe) + 📞 남매 AR 영상통화(`ar/?call` — PeerJS 로 두 기기를 바로 잇고 반반 화면을 녹화, 🎤▾ 마이크 고르기·PC 는 컴퓨터 소리도 녹화, 💬 통화 중 채팅·말풍선). 통화방은 앱의 '이 기기는 누구?'(`myhome.me`)와 PIN(`myhome.pin`)으로 정해짐. 메뉴의 📸 AR · 📞 통화가 여기로 옴
 - 저장: localStorage `myhome.v1` + 구글 Apps Script(`tools/apps-script.gs`, PIN — 둘이 같은 PIN). 시트 `MY_설정` 탭
   - 공개 저장소라 `tools/apps-script.gs` 의 PIN·SHEET_ID 는 비워 둠. 배포본(script.google.com)에만 실제 값을 넣는다. 파일 맨 위에 바꾸는 순서가 있다
   - 서버는 `ops`·`sib` 칸만 저장·반환한다(다른 칸은 받아도 버림)
