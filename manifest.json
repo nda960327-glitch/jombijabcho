@@ -2,7 +2,7 @@
   "id": "/",
   "name": "노씨 남매 프로젝트",
   "short_name": "노씨 남매",
-  "description": "노돌콩(진혁) & 노돈이(도아) — 같이 계획하고, 다짐하고, 돈 벌고, 명언 나누는 남매 놀이터",
+  "description": "노돌콩(진혁) & 노돈이(도아) — 같이 계획하고, 돈 벌고, 명언 나누는 남매 놀이터",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -21,8 +21,6 @@
   "shortcuts": [
     { "name": "AR 얼굴 필터", "short_name": "AR 필터", "description": "내 표정을 노돌콩·노돈이가 따라 해요", "url": "./ar/",
       "icons": [{ "src": "img/sc-ar.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "다짐 체크", "short_name": "다짐", "description": "오늘 다짐 체크하기", "url": "./?view=pledge",
-      "icons": [{ "src": "img/sc-pledge.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
     { "name": "돈 프로젝트", "short_name": "돈", "description": "목표·순수익·돈 기록", "url": "./?view=money",
       "icons": [{ "src": "img/sc-money.png?v=20261204b", "sizes": "96x96", "type": "image/png" }] },
     { "name": "명언", "short_name": "명언", "description": "명언 적고 나누기", "url": "./?view=quote",

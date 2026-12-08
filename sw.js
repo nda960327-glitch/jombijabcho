@@ -5,7 +5,7 @@
    · /ar(AR 얼굴 필터) 같은 다른 화면은 그 화면 자체는 손대지 않고, 그 안의 같은 사이트 그림만 저장본을 먼저 보인다
    · 저장 서버(script.google.com)와 GET 이 아닌 요청은 손대지 않는다 — 데이터는 늘 인터넷으로
    VER 는 js/app.js 의 APP_VER 과 같이 올린다. 바뀌면 새 워커가 들어오면서 예전 저장본을 지운다 */
-const VER = '20261204b';
+const VER = '20261208a';
 const SHELL = 'nd-shell-' + VER, RUN = 'nd-run-' + VER, FONT = 'nd-font-v1';
 const ROOT = new URL('./', self.registration.scope).pathname;          // 보통 '/'
 const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); // 미리보기에서는 늘 새로 받기

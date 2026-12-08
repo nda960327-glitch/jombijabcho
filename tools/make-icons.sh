@@ -45,7 +45,6 @@ def round96(src, dst):
     m = Image.new('L', (384, 384), 0); ImageDraw.Draw(m).ellipse((0, 0, 383, 383), fill=255)
     o = Image.new('RGBA', (96, 96), (0, 0, 0, 0)); o.paste(im, (0, 0), m.resize((96, 96), Image.LANCZOS)); o.save(dst, optimize=True); print(dst)
 Image.open(f'{t}/mask.png').convert('RGB').resize((96, 96), Image.LANCZOS).save('img/sc-home.png', optimize=True); print('img/sc-home.png')
-round96('img/chars/don-focus.webp', 'img/sc-pledge.png')   # 진혁(노돌콩) 집중
 round96('img/chars/ra-money.webp', 'img/sc-money.png')     # 도아(노돈이) 돈냄새
 round96('img/chars/ra-think.webp', 'img/sc-quote.png')     # 도아(노돈이) 생각 중
 # AR 필터 — /ar 의 투명 얼굴 둘(노돌콩 대박 + 노돈이 윙크)을 어두운 동그라미 위에

@@ -1,9 +1,9 @@
 /* 노씨 남매 프로젝트 — together.js
-   🏠 오늘 · 🔥 다짐 · 💰 돈 프로젝트 · ✍️ 명언 탭과, 어디서나 쓰는 💬 댓글 · ❤️ 하트 · 💌 응원 · 📣 새 소식.
+   🏠 오늘 · 💰 돈 프로젝트 · ✍️ 명언 탭, 🗓️ 주간 화면 맨 아래 📝 한 주 돌아보기 · 💌 응원 주고받기(weekMore),
+   어디서나 쓰는 💬 댓글 · ❤️ 하트 · 📣 새 소식.
    데이터는 MI.db(js/app.js) — state.sib_0… 에 담겨 시트로 같이 동기화되고, 둘이 동시에 고쳐도 기록(id)마다 합쳐진다.
    기록 종류(t):
-     pl 다짐       {who, icon, title, freq:'d'|'wd'|'w1'…'w6', why, arch}
-     ck 체크       {id:'ck|다짐id|날짜|누구', p, d, w, v:1|0}
+     pl·ck 예전 🔥 다짐·체크 — 2026-12-08 다짐 기능을 없앴다. 시트에 남은 기록은 지우지 않고 화면에서만 안 보인다
      rv 한 주 돌아보기 {id:'rv|월요일|누구', d, w, good, bad, next}
      mo 우리의 한 문장 {id:'motto', text}
      gl 우리 돈 목표   {id:'goal', title, amount, due}
@@ -27,7 +27,7 @@
   const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
   const monOf = s => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
   const dayDiff = (a, b) => Math.round((pd(b) - pd(a)) / 86400000);
-  const WD = ['일', '월', '화', '수', '목', '금', '토'], KO = ['월', '화', '수', '목', '금', '토', '일'];
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const lab = s => { const d = pd(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + WD[d.getDay()] + ')'; };
   const today = () => W.today();
   const me = () => W.me();
@@ -55,13 +55,6 @@
     don: { base: '오늘도 일단 GO! 🔥', happy: '좋았어, 이대로 쭉!', great: '대박! 오늘 다 끝냈다 🎉', money: '돈 발견! 오늘 벌었다 💰', moved: '누나 응원 받았다… 감동 🥹', oops: '헉, 밀린 일! 지금 바로 GO!', idea: '아이디어 폭격 준비 완료 💡', sad: '아직 0개… 딱 하나만 하자!' },
     ra: { base: '계획대로 가 보자 📋', happy: '음, 아주 좋아 ☺️', great: '완벽해! 오늘도 해냈다 💕', money: '돈 냄새가 나는데? 💸', moved: '동생 응원에 힘난다 🥹', oops: '밀린 일… 정리부터 하자 😤', idea: '큰 그림부터 그려 볼까? 🤔', sad: '오늘은 좀 아쉽네… 내일은 꼭!' }
   };
-  /** 크게 터지는 축하 — 오늘 다짐을 다 했을 때 */
-  function celebrate(w, text) {
-    const el = document.createElement('div'); el.className = 'cele';
-    el.innerHTML = `<img src="${W.faceSrc(w, 'great')}" alt=""><b>${E(text)}</b>`;
-    document.body.appendChild(el);
-    setTimeout(() => el.classList.add('out'), 1800); setTimeout(() => el.remove(), 2300);
-  }
   let nextToast = null;   // 저장 창이 닫힐 때 띄울 알림 [글, 얼굴]
   function ago(t) {
     const d = (Date.now() - t) / 1000;
@@ -98,9 +91,7 @@
   function seen(v) { try { if (v === undefined) return Number(localStorage.getItem(SEEN_KEY)) || 0; localStorage.setItem(SEEN_KEY, String(v)); } catch (e) {} return v; }
   if (!seen()) seen(Date.now());
 
-  const ICON_PL = ['💪', '🏃', '🧘', '📚', '✍️', '💧', '🛌', '🌅', '🥗', '🚭', '📵', '🙏', '🧹', '💰', '🎯', '🎸'];
   const ICON_PJ = ['💡', '🛍️', '📦', '🏠', '☕', '🎨', '📱', '💻', '🎬', '📚', '🚗', '🌱', '🎁', '🐶', '🍰', '📈'];
-  const FREQ = { d: '매일', wd: '평일', w1: '주 1회', w2: '주 2회', w3: '주 3회', w4: '주 4회', w5: '주 5회', w6: '주 6회' };
   const PJS = { idea: ['💡', '아이디어'], doing: ['🏃', '진행 중'], pause: ['⏸️', '잠깐 멈춤'], done: ['🏁', '끝'] };
   const KIND = { event: '일정', task: '할 일', memo: '메모', wmemo: '주간 메모' };
   const PROVERBS = [
@@ -174,44 +165,13 @@
     document.body.appendChild(box); setTimeout(() => box.remove(), 1200);
   }
 
-  /* ---------- 다짐 셈 ---------- */
-  const isCk = (pid, d, w) => { const r = db.get('ck|' + pid + '|' + d + '|' + w); return !!(r && r.v); };
-  const dueDay = (pl, d) => { if (pl.freq !== 'wd') return true; const k = pd(d).getDay(); return k !== 0 && k !== 6; };
-  const weekly = pl => /^w\d$/.test(pl.freq) ? +pl.freq[1] : 0;
-  const pledgesOf = (w, exact) => db.all('pl').filter(p => !p.arch && (exact ? p.who === w : (p.who === w || p.who === BOTH))).sort(byC);
-  const ckWeek = (pl, mon, w) => { let c = 0; for (let i = 0; i < 7; i++) if (isCk(pl.id, addD(mon, i), w)) c++; return c; };
-  /** 연속 — 매일·평일은 날, 주 N회는 주. 오늘(이번 주)이 아직이면 어제(지난주)부터 센다 */
-  function streak(pl, w) {
-    const t = today(), n = weekly(pl);
-    if (n) {
-      let mon = monOf(t), k = 0;
-      if (ckWeek(pl, mon, w) >= n) k++;
-      mon = addD(mon, -7);
-      while (k < 520 && ckWeek(pl, mon, w) >= n) { k++; mon = addD(mon, -7); }
-      return { n: k, u: '주' };
-    }
-    let d = t, k = 0;
-    if (!isCk(pl.id, d, w)) d = addD(d, -1);
-    for (let i = 0; i < 3650; i++) {
-      if (!dueDay(pl, d)) { d = addD(d, -1); continue; }
-      if (!isCk(pl.id, d, w)) break;
-      k++; d = addD(d, -1);
-    }
-    return { n: k, u: '일' };
+  /* ---------- 예전 다짐 — 시트에 기록은 남아 있어도 새 소식에는 안 띄운다 ---------- */
+  /** ref 가 예전 다짐·체크(또는 거기 단 댓글)이면 true */
+  function oldPl(ref) {
+    let x = db.get(ref);
+    if (x && x.t === 'cm') x = db.get(x.ref);
+    return !!(x && (x.t === 'pl' || x.t === 'ck'));
   }
-  /** 최근 28일 달성률(%) — 다짐을 만든 날부터 */
-  function rate(pl, w) {
-    const t = today(), start = tsDay(pl.c || Date.now()), n = weekly(pl);
-    let due = 0, done = 0, days = 0;
-    for (let i = 0; i < 28; i++) {
-      const d = addD(t, -i); if (d < start) break;
-      days++; if (isCk(pl.id, d, w)) done++;
-      if (!n && dueDay(pl, d)) due++;
-    }
-    if (n) due = Math.max(1, Math.round(days / 7 * n));
-    return due ? Math.min(100, Math.round(done / due * 100)) : 0;
-  }
-  function stTxt(st) { return st.n ? `🔥 ${st.n}${st.u}째` : '🌱 시작!'; }
 
   /* ---------- 오늘 할 일 (플래너 항목에서 — 반복 일정도 오늘에 걸리면) ---------- */
   function occursOn(r, d) {
@@ -233,26 +193,24 @@
   function score(w, mon) {
     const sun = addD(mon, 6), inW = d => d >= mon && d <= sun, tIn = t => t && inW(tsDay(t));
     const done = W.opsAll().filter(r => r.kind === 'task' && r.status === 'done' && mineOrBoth(r, w) && tIn(r.doneAt)).length;
-    const cks = db.all('ck').filter(r => r.v && r.w === w && inW(r.d)).length;
     const talk = db.all('cm').filter(r => r.a === w && tIn(r.c)).length;
     const qts = db.all('qt').filter(r => r.a === w && tIn(r.c)).length;
     const mny = db.all('mn').filter(r => r.a === w && tIn(r.c)).length;
-    return { done, cks, talk, qts, mny, total: done * 2 + cks * 2 + talk + qts * 2 + mny };
+    return { done, talk, qts, mny, total: done * 2 + talk + qts * 2 + mny };
   }
 
   /* ---------- 📣 새 소식 ---------- */
   let EVc = null, EVv = -1;
   function refInfo(ref) {
-    if (/^u:/.test(ref)) { const n = ref.slice(2); return { ico: '💌', title: n + '에게 응원', go: ['pledge'] }; }
+    if (/^u:/.test(ref)) { const n = ref.slice(2); return { ico: '💌', title: n + '에게 응원', go: ['week'] }; }
     const r = db.get(ref);
     if (r) {
       if (r.t === 'qt') return { ico: '✍️', title: '명언 “' + r.text.slice(0, 24) + (r.text.length > 24 ? '…' : '') + '”', go: ['quote'], q: r.id };
       if (r.t === 'pj') return { ico: r.icon || '💡', title: r.name, go: ['money'], pj: r.id };
-      if (r.t === 'pl') return { ico: r.icon || '🔥', title: '다짐 ‘' + r.title + '’', go: ['pledge'] };
       if (r.t === 'mn') return { ico: '💰', title: (r.amt >= 0 ? '+' : '') + won(r.amt) + (r.memo ? ' · ' + r.memo : ''), go: ['money'], mn: r.id };
-      if (r.t === 'rv') return { ico: '📝', title: r.w + '의 한 주 돌아보기 (' + lab(r.d) + '~)', go: ['pledge', r.d] };
+      if (r.t === 'rv') return { ico: '📝', title: r.w + '의 한 주 돌아보기 (' + lab(r.d) + '~)', go: ['week', r.d] };
       if (r.t === 'cm') return { ico: '💬', title: '댓글 “' + r.text.slice(0, 20) + '”', go: [] };
-      if (r.t === 'mo') return { ico: '🌟', title: '우리의 한 문장', go: ['pledge'] };
+      if (r.t === 'mo') return { ico: '🌟', title: '우리의 한 문장', go: ['home'] };
       if (r.t === 'gl') return { ico: '🎯', title: '우리 돈 목표', go: ['money'] };
     }
     const o = W.opsAll().find(x => x.id === ref);
@@ -269,18 +227,16 @@
       else if (r.updatedBy !== '월요일 자동 이월') add(r.updated, r.updatedBy, '✏️', `${tt} 고침`, ['week', r.day], r.id, 'base');
     });
     db.all().forEach(r => {
-      if (r.t === 'ck') { if (r.v) { const pl = db.get(r.p); if (pl) add(r.u, r.b, '🔥', `${E(pl.icon || '')} ‘${E(pl.title)}’ 체크${r.d !== tsDay(r.u) ? ` <small>(${lab(r.d)})</small>` : ''}`, ['pledge', r.d], r.p, 'happy'); } }
-      else if (r.t === 'cm') {
-        if (/^u:/.test(r.ref)) add(r.c, r.a, '💌', `${E(r.ref.slice(2))}에게 응원: “${E(r.text.slice(0, 50))}”`, ['pledge'], '', 'cool');
-        else { const ri = refInfo(r.ref); add(r.c, r.a, '💬', `${E(ri.title)}에 댓글: “${E(r.text.slice(0, 50))}”`, ri.go, r.ref, 'happy'); }
+      if (r.t === 'cm') {
+        if (/^u:/.test(r.ref)) add(r.c, r.a, '💌', `${E(r.ref.slice(2))}에게 응원: “${E(r.text.slice(0, 50))}”`, ['week'], '', 'cool');
+        else if (!oldPl(r.ref)) { const ri = refInfo(r.ref); add(r.c, r.a, '💬', `${E(ri.title)}에 댓글: “${E(r.text.slice(0, 50))}”`, ri.go, r.ref, 'happy'); }
       }
-      else if (r.t === 'rx') { if (r.e) { const ri = refInfo(r.ref); add(r.u, r.b, '❤️', `${E(ri.title)}에 하트`, ri.go, r.ref, 'great'); } }
+      else if (r.t === 'rx') { if (r.e && !oldPl(r.ref)) { const ri = refInfo(r.ref); add(r.u, r.b, '❤️', `${E(ri.title)}에 하트`, ri.go, r.ref, 'great'); } }
       else if (r.t === 'qt') add(r.c, r.a, '✍️', `명언을 남겼어요: “${E(r.text.slice(0, 50))}”`, ['quote'], r.id, 'idea');
       else if (r.t === 'mn') { const pj = r.p && db.get(r.p); add(r.c, r.a, '💰', `${r.amt >= 0 ? '+' : ''}${won(r.amt)} 기록${pj ? ' · ' + E(pj.name) : ''}${r.memo ? ' · ' + E(r.memo.slice(0, 30)) : ''}`, ['money'], r.id, r.amt >= 0 ? 'money' : 'oops'); }
       else if (r.t === 'pj') add(r.u, r.b, r.icon || '💡', `프로젝트 ‘${E(r.name)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 만듦' : '고침'} <small>${PJS[r.status] ? PJS[r.status].join(' ') : ''}</small>`, ['money'], r.id, 'idea');
-      else if (r.t === 'pl') add(r.u, r.b, r.icon || '🔥', `다짐 ‘${E(r.title)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 세움' : '고침'}`, ['pledge'], r.id, 'plan');
-      else if (r.t === 'rv') add(r.u, r.b, '📝', `한 주 돌아보기를 썼어요 <small>(${lab(r.d)}~)</small>`, ['pledge', r.d], r.id, 'moved');
-      else if (r.t === 'mo') add(r.u, r.b, '🌟', `우리의 한 문장: “${E((r.text || '').slice(0, 40))}”`, ['pledge'], '', 'cool');
+      else if (r.t === 'rv') add(r.u, r.b, '📝', `한 주 돌아보기를 썼어요 <small>(${lab(r.d)}~)</small>`, ['week', r.d], r.id, 'moved');
+      else if (r.t === 'mo') add(r.u, r.b, '🌟', `우리의 한 문장: “${E((r.text || '').slice(0, 40))}”`, ['home'], '', 'cool');
       else if (r.t === 'gl') add(r.u, r.b, '🎯', `우리 돈 목표: ${E(r.title || '')} ${r.amount ? wonS(r.amount) + '원' : ''}`, ['money'], '', 'money');
     });
     ev.sort((a, b) => b.t - a.t);
@@ -297,9 +253,9 @@
     const h = new Date().getHours();
     return h < 5 ? '늦은 밤이에요 🌌' : h < 11 ? '좋은 아침! ☀️' : h < 17 ? '좋은 오후예요 🌤️' : h < 22 ? '오늘도 수고했어요 🌙' : '늦은 밤이에요 🌌';
   }
-  function mottoHtml(small) {
+  function mottoHtml() {
     const mo = db.get('motto');
-    return `<div class="motto${small ? ' sm' : ''}"><small>우리의 한 문장</small><b>“${E(mo && mo.text ? mo.text : '백지장도 맞들면 낫다')}”</b><button type="button" class="lk" data-tedit="mo">고치기</button></div>`;
+    return `<div class="motto"><small>우리의 한 문장</small><b>“${E(mo && mo.text ? mo.text : '백지장도 맞들면 낫다')}”</b><button type="button" class="lk" data-tedit="mo">고치기</button></div>`;
   }
   function quoteOfDay() {
     const qs = db.all('qt').sort(byC), t = today();
@@ -313,29 +269,22 @@
   }
   /** 오늘 이 사람의 기분 — 캐릭터 표정과 말풍선을 고른다 */
   function moodOf(w) {
-    const t = today(), pls = pledgesOf(w), ck = pls.filter(p => isCk(p.id, t, w)).length;
-    const tasks = todayOf(w).filter(r => r.kind === 'task'), done = tasks.filter(r => r.status === 'done').length;
-    if ((pls.length || tasks.length) && ck === pls.length && done === tasks.length) return 'great';
+    const t = today(), tasks = todayOf(w).filter(r => r.kind === 'task'), done = tasks.filter(r => r.status === 'done').length;
+    if (tasks.length && done === tasks.length) return 'great';
     if (db.all('mn').some(r => r.w === w && r.d === t && r.amt > 0)) return 'money';
     if (comments('u:' + w).some(c => tsDay(c.c) === t)) return 'moved';
     if (lateOf(w).length >= 3) return 'oops';
-    if (ck || done) return 'happy';
-    if (!pls.length) return 'idea';
+    if (done) return 'happy';
+    if (!tasks.length) return 'idea';
     return new Date().getHours() >= 21 ? 'sad' : 'base';
   }
   function duoCard(w) {
     const s = sib(w), t = today(), m = me(), mine = m === w;
-    const pls = pledgesOf(w);
-    const ckN = pls.filter(p => isCk(p.id, t, w)).length;
-    const best = pls.reduce((x, p) => Math.max(x, streak(p, w).n), 0);
     const tdo = todayOf(w), tasks = tdo.filter(r => r.kind === 'task'), late = lateOf(w);
     const cheer = comments('u:' + w).slice(-1)[0];
     const mood = moodOf(w);
     return `<div class="duo-c${mine ? ' me' : ''}" style="${cv(w)}">
-      <div class="duo-h"><span class="duo-f">${face(w, mood)}</span><div class="duo-n"><b>${w}${mine ? ' <i class="me-t">나</i>' : ''}</b><small>${s.char} · ${s.role}</small><p class="bubble">${E(LINES[s.key][mood] || LINES[s.key].base)}</p></div>${best ? `<span class="fire" title="가장 긴 연속">🔥${best}</span>` : ''}</div>
-      <h4>오늘의 다짐 <small>${pls.length ? ckN + '/' + pls.length : ''}</small></h4>
-      ${pls.length ? `<ul class="tpl">${pls.map(p => { const on = isCk(p.id, t, w), st = streak(p, w); return `<li><button type="button" class="pck${on ? ' on' : ''}" data-tck="${E(p.id)}|${t}|${w}" ${mine ? '' : 'disabled'} aria-label="${E(p.title)} 체크">${on ? '✓' : ''}</button><span class="pt">${E(p.icon || '')} ${E(p.title)}${p.who === BOTH ? ' ' + av(BOTH, 'xs') : ''}</span><i class="st">${st.n ? '🔥' + st.n : ''}</i></li>`; }).join('')}</ul>`
-        : `<p class="nm">아직 다짐이 없어요. ${mine ? '<button type="button" class="lk" data-tadd="pl">+ 다짐 세우기</button>' : ''}</p>`}
+      <div class="duo-h"><span class="duo-f">${face(w, mood)}</span><div class="duo-n"><b>${w}${mine ? ' <i class="me-t">나</i>' : ''}</b><small>${s.char} · ${s.role}</small><p class="bubble">${E(LINES[s.key][mood] || LINES[s.key].base)}</p></div></div>
       <h4>오늘 할 일 <small>${tasks.length ? tasks.filter(r => r.status === 'done').length + '/' + tasks.length : ''}</small>${late.length ? `<button type="button" class="late" data-v="week">밀린 일 ${late.length}</button>` : ''}</h4>
       ${tdo.length ? `<ul class="ttk">${tdo.map(r => r.kind === 'event'
         ? `<li class="ev" data-topen="${E(r.id)}|${t}"><i class="tm">${r.start ? E(r.start) : '종일'}</i><span>${E(r.title)}</span>${r.who === BOTH ? av(BOTH, 'xs') : ''}${cc(r.id)}</li>`
@@ -360,8 +309,8 @@
     const top = sc[0].v.total === sc[1].v.total ? null : (sc[0].v.total > sc[1].v.total ? sc[0] : sc[1]);
     // 앞선 사람은 대박 얼굴, 뒤진 사람은 집중(노돌콩)·계획 중(노돈이), 같으면 둘 다 신남, 둘 다 0이면 기본
     const md = x => !sc[0].v.total && !sc[1].v.total ? 'base' : !top ? 'happy' : top === x ? 'great' : 'plan';
-    return `<div class="card score"><div class="ck-k">🏆 이번 주 남매 점수판 <small>할 일 2 · 다짐 2 · 명언 2 · 댓글 1 · 돈 기록 1</small></div>
-      ${sc.map(x => `<div class="sc-r" style="${cv(x.s.name)}">${av(x.s.name, 'l', md(x))}<div class="sc-b"><div class="sc-l"><b>${x.s.name}</b>${top && top === x && x.v.total ? ' <span class="mvp">👑 MVP</span>' : ''}<span>✅${x.v.done} 🔥${x.v.cks} ✍️${x.v.qts} 💬${x.v.talk} 💰${x.v.mny}</span></div><div class="bar-p"><i style="width:${(x.v.total / mx * 100).toFixed(1)}%"></i></div></div><b class="sc-n">${x.v.total}<small>점</small></b></div>`).join('')}
+    return `<div class="card score"><div class="ck-k">🏆 이번 주 남매 점수판 <small>할 일 2 · 명언 2 · 댓글 1 · 돈 기록 1</small></div>
+      ${sc.map(x => `<div class="sc-r" style="${cv(x.s.name)}">${av(x.s.name, 'l', md(x))}<div class="sc-b"><div class="sc-l"><b>${x.s.name}</b>${top && top === x && x.v.total ? ' <span class="mvp">👑 MVP</span>' : ''}<span>✅${x.v.done} ✍️${x.v.qts} 💬${x.v.talk} 💰${x.v.mny}</span></div><div class="bar-p"><i style="width:${(x.v.total / mx * 100).toFixed(1)}%"></i></div></div><b class="sc-n">${x.v.total}<small>점</small></b></div>`).join('')}
     </div>`;
   }
   function feedHtml(limit) {
@@ -385,34 +334,8 @@
   }
 
   /* =========================================================
-     🔥 다짐
+     📝 한 주 돌아보기 · 💌 응원 주고받기 — 🗓️ 주간 화면 맨 아래 (planner.js 가 W.T.weekMore 로 부른다)
      ========================================================= */
-  function cellsRow(pl, w, mon) {
-    const t = today(), mine = me() === w;
-    let h = '';
-    for (let i = 0; i < 7; i++) {
-      const d = addD(mon, i), on = isCk(pl.id, d, w), fut = d > t, na = !dueDay(pl, d) && !on;
-      const cls = on ? 'on' : fut ? 'fut' : na ? 'na' : d === t ? 'now' : 'off';
-      h += `<button type="button" class="dc ${cls}${d === t ? ' td' : ''}" data-tck="${E(pl.id)}|${d}|${w}" ${!mine || fut ? 'disabled' : ''} title="${lab(d)}${on ? ' ✓' : ''}"><small>${KO[i]}</small>${on ? '✓' : pd(d).getDate()}</button>`;
-    }
-    return h;
-  }
-  function plRow(pl, mon) {
-    const both = pl.who === BOTH, ws = both ? SIBS.map(s => s.name) : [pl.who];
-    const n = weekly(pl);
-    return `<div class="pl" style="${cv(pl.who)}">
-      <div class="pl-h"><span class="pl-i">${E(pl.icon || '🔥')}</span><div class="pl-tt"><b>${E(pl.title)}</b><small>${FREQ[pl.freq] || '매일'}${pl.why ? ' · ' + E(pl.why.slice(0, 60)) : ''}</small></div>
-        <button type="button" class="lk" data-tthread="${E(pl.id)}">💬${comments(pl.id).length || ''}</button><button type="button" class="lk" data-tedit="pl|${E(pl.id)}" aria-label="고치기">✎</button></div>
-      ${ws.map(w => { const st = streak(pl, w), wk = ckWeek(pl, mon, w); return `<div class="pl-w">${both ? av(w, 'm', isCk(pl.id, today(), w) ? 'happy' : 'base') : ''}<div class="dcs">${cellsRow(pl, w, mon)}</div><div class="pl-s"><b>${stTxt(st)}</b><small>${n ? `이번 주 ${wk}/${n}` : `28일 ${rate(pl, w)}%`}</small></div></div>`; }).join('')}
-    </div>`;
-  }
-  function pcol(w, mon) {
-    const m = me(), pls = pledgesOf(w, true), canAdd = w === BOTH ? !!m : m === w;
-    const title = w === BOTH ? '같이 하는 다짐' : w + '의 다짐', s = sib(w);
-    const md = w === BOTH ? 'base' : pls.length && pls.every(p => isCk(p.id, today(), w)) ? 'great' : pls.some(p => isCk(p.id, today(), w)) ? 'happy' : 'plan';
-    return `<div class="pcol" style="${cv(w)}"><div class="pcol-h">${av(w, 'l', md)}<h3>${title}${s ? `<small>${s.char}</small>` : '<small>' + SIBS.map(x => x.char).join(' & ') + '</small>'}</h3>${canAdd ? `<button type="button" class="ib sm" data-tadd="pl|${w}">+ 다짐</button>` : ''}</div>
-      ${pls.map(p => plRow(p, mon)).join('') || `<div class="empty">${w === BOTH ? face('진혁', 'idea') + face('도아', 'plan') : face(w, canAdd ? 'idea' : 'base')}<p>${w === BOTH ? '둘이 같이 지킬 약속을 세워 봐요. 예: 일요일 저녁 돈 회의' : canAdd ? '첫 다짐을 세워 볼까요?' : '아직 세운 다짐이 없어요. 응원으로 꼬셔 보세요 😉'}</p></div>`}</div>`;
-  }
   function rvCard(w, mon) {
     const r = db.get('rv|' + mon + '|' + w), mine = me() === w, s = sib(w);
     const f = (k, l) => r && r[k] ? `<div class="rv-f"><small>${l}</small><p>${nl(r[k])}</p></div>` : '';
@@ -427,16 +350,11 @@
       <div class="bbs">${list.map(c => `<div class="bb${c.a === m ? ' me' : ''}" style="${cv(c.a)}">${av(c.a, 'm', 'cool')}<div class="bb-b"><p>${nl(c.text)}</p><small>→ ${E(c.ref.slice(2))} · ${ago(c.c)}${c.a === m ? ` · <button type="button" class="lk" data-tcm-del="${E(c.id)}">지우기</button>` : ''}</small></div>${heart(c.id, 1)}</div>`).join('') || `<div class="empty">${face('진혁', 'cool')}${face('도아', 'cool')}<p>아직 주고받은 응원이 없어요. 먼저 보내 볼까요?</p></div>`}</div>
       ${m ? `<div class="cheer-in"><input type="text" maxlength="200" placeholder="${o}에게 응원 한마디 💌" data-tcheer-in="${o}" aria-label="${o}에게 응원"><button type="button" class="ib dk" data-tcheer="${o}">보내기</button></div>` : ''}</div>`;
   }
-  function pledgeHtml(mon) {
-    const arch = db.all('pl').filter(p => p.arch);
-    return `<section class="tg pledge">
-      ${mottoHtml(1)}
-      <div class="pgrid">${SIBS.map(s => pcol(s.name, mon)).join('')}</div>
-      ${pcol(BOTH, mon)}
+  function weekMore(mon) {
+    return `<section class="tg wk-more">
       <h3 class="sec-t">📝 이번 주 돌아보기 <small>${lab(mon)} ~ ${lab(addD(mon, 6))}</small></h3>
-      <div class="pgrid">${SIBS.map(s => rvCard(s.name, mon)).join('')}</div>
+      <div class="rvs">${SIBS.map(s => rvCard(s.name, mon)).join('')}</div>
       ${cheersHtml()}
-      ${arch.length ? `<details class="arch"><summary>보관한 다짐 ${arch.length}개</summary>${arch.map(p => `<div class="arch-r">${av(p.who, 's')} ${E(p.icon || '')} ${E(p.title)} <button type="button" class="lk" data-tunarch="${E(p.id)}">다시 꺼내기</button></div>`).join('')}</details>` : ''}
     </section>`;
   }
 
@@ -527,17 +445,6 @@
   }
   const acts = (delAttr, extra) => `<p class="ops-err" hidden></p><div class="dacts">${delAttr ? `<button type="button" class="ib del" ${delAttr}>지우기</button>` : ''}${extra || ''}<span class="sp"></span><button type="button" class="ib" data-close>취소</button><button type="submit" class="ib dk">저장</button></div>`;
 
-  function pledgeForm(pl, who) {
-    const isNew = !pl; pl = pl || { who: who || me() || '', icon: '💪', title: '', freq: 'd', why: '' };
-    openDlg(`<form class="tf" data-tform="pl" data-tid="${isNew ? '' : E(pl.id)}"><h3>${isNew ? '🔥 새 다짐' : '다짐 고치기'}</h3>
-      <label>누구의 다짐?</label>${whoPick(pl.who)}
-      <label>아이콘</label>${emoPick('icon', ICON_PL, pl.icon)}
-      <label for="t-title">다짐</label><input type="text" id="t-title" name="title" maxlength="60" value="${E(pl.title)}" placeholder="예: 아침 7시 전에 일어나기" autofocus>
-      <label for="t-freq">얼마나 자주?</label><select id="t-freq" name="freq">${Object.keys(FREQ).map(k => `<option value="${k}"${k === pl.freq ? ' selected' : ''}>${FREQ[k]}</option>`).join('')}</select>
-      <label for="t-why">왜 하고 싶어요? <span class="hint">— 힘들 때 다시 볼 이유</span></label><textarea id="t-why" name="why" maxlength="300">${E(pl.why || '')}</textarea>
-      ${acts(isNew ? '' : `data-tdel="${E(pl.id)}"`, isNew ? '' : `<button type="button" class="ib" data-tarch="${E(pl.id)}">보관함으로</button>`)}</form>
-      ${isNew ? '' : threadHtml(pl.id)}`);
-  }
   function rvForm(w, mon) {
     const id = 'rv|' + mon + '|' + w, r = db.get(id) || {};
     openDlg(`<form class="tf" data-tform="rv" data-tid="${E(id)}" data-tw="${w}" data-tmon="${mon}"><h3>📝 ${w}의 한 주 <small>${lab(mon)} ~ ${lab(addD(mon, 6))}</small></h3>
@@ -608,13 +515,6 @@
 
   /* ---------- 저장 ---------- */
   const SAVE = {
-    pl(f, v, id) {
-      if (!v.title) return '다짐을 적어 주세요.';
-      if (!v.who) return '누구의 다짐인지 골라 주세요.';
-      const r = db.put({ id: id || db.uid('pl'), t: 'pl', who: v.who, icon: v.icon || '🔥', title: v.title, freq: FREQ[v.freq] ? v.freq : 'd', why: v.why, arch: 0 });
-      if (!id) { burst(null, null, ['🔥', '💪', '✨']); nextToast = ['새 다짐을 세웠어요! 💪', W.faceSrc(v.who === BOTH ? (me() || '진혁') : v.who, 'plan')]; }
-      return r ? '' : '저장하지 못했어요.';
-    },
     rv(f, v, id) {
       if (!v.good && !v.bad && !v.next) return '한 칸이라도 적어 주세요.';
       db.put({ id, t: 'rv', d: f.getAttribute('data-tmon'), w: f.getAttribute('data-tw'), good: v.good, bad: v.bad, next: v.next });
@@ -650,38 +550,20 @@
 
   /* ---------- 다시 그리기 ---------- */
   function viewRedraw() { if (W.redraw) W.redraw(); }
-  function draw(view, anchor) {
+  function draw(view) {
     const v = $('ops-view'); if (!v) return;
     if (view === 'home') { v.innerHTML = homeHtml(); seen(Date.now()); }
-    else if (view === 'pledge') v.innerHTML = pledgeHtml(monOf(anchor || today()));
     else if (view === 'money') v.innerHTML = moneyHtml();
     else if (view === 'quote') v.innerHTML = quoteHtml();
     badges();
   }
   function add(view) {
     if (needMe()) return;
-    if (view === 'pledge') pledgeForm(null);
-    else if (view === 'money') moneyForm(null);
+    if (view === 'money') moneyForm(null);
     else if (view === 'quote') quoteForm(null);
   }
 
   /* ---------- 클릭 ---------- */
-  function toggleCheck(b, e) {
-    if (needMe()) return;
-    const [pid, d, w] = b.getAttribute('data-tck').split('|');
-    if (w !== me()) { W.toast(`${J(w, '이가')} 체크해야 해요 — 대신 응원을 보내 봐요 💌`); return; }
-    if (d > today()) { W.toast('아직 오지 않은 날이에요'); return; }
-    const id = 'ck|' + pid + '|' + d + '|' + w, r = db.get(id), on = !(r && r.v);
-    db.put({ id, t: 'ck', p: pid, d, w, v: on ? 1 : 0 });
-    if (on) {
-      const pl = db.get(pid), st = pl ? streak(pl, w).n : 0;
-      burst(e.clientX, e.clientY, st && st % 7 === 0 ? ['🏆', '🔥', '🎉', '👑'] : null);
-      const pls = pledgesOf(w), allDone = d === today() && pls.length > 0 && pls.every(p => isCk(p.id, d, w));
-      if (allDone) celebrate(w, `${sib(w).char}, 오늘 다짐 완료! 🎉`);
-      else if (pl) W.toast(st >= 2 ? `${pl.title} ${st}${weekly(pl) ? '주' : '일'} 연속! 🔥` : `${pl.title} 체크! 🔥`, W.faceSrc(w, st >= 7 ? 'great' : 'happy'));
-    }
-    viewRedraw();
-  }
   function toggleTask(id, e) {
     const r = W.opsAll().find(x => x.id === id); if (!r) return;
     const nx = r.status === 'done' ? 'todo' : r.status === 'doing' ? 'done' : 'doing';
@@ -706,15 +588,13 @@
     if (k === 'mo') return mottoForm();
     if (k === 'gl') return goalForm();
     if (needMe()) return;
-    if (k === 'pl') { const r = db.get(a); if (r) pledgeForm(r); }
-    else if (k === 'rv') rvForm(a, b);
+    if (k === 'rv') rvForm(a, b);
     else if (k === 'qt') { const r = db.get(a); if (r) quoteForm(r); }
   }
   function addSpec(spec) {
     if (needMe()) return;
     const [k, a] = spec.split('|');
-    if (k === 'pl') pledgeForm(null, a);
-    else if (k === 'pj') projectForm(null, a);
+    if (k === 'pj') projectForm(null, a);
     else if (k === 'mn') moneyForm(null, a);
     else if (k === 'qt') quoteForm(null);
   }
@@ -734,7 +614,6 @@
     if ((b = q('[data-tcm-send]'))) { sendComment(b.closest('[data-tthr]')); return; }
     if ((b = q('[data-tcm-del]'))) { if (confirm('이 댓글을 지울까요?')) { db.del(b.getAttribute('data-tcm-del')); rethreads(); viewRedraw(); } return; }
     if ((b = q('[data-thrt]'))) { e.stopPropagation(); toggleHeart(b, e.clientX, e.clientY); return; }
-    if ((b = q('[data-tck]'))) { toggleCheck(b, e); return; }
     if ((b = q('[data-ttk]'))) { toggleTask(b.getAttribute('data-ttk'), e); return; }
     if ((b = q('[data-tcheer]'))) { const w = b.getAttribute('data-tcheer'); sendCheer(w, b.parentNode.querySelector('[data-tcheer-in]')); return; }
     if ((b = q('[data-tthread]'))) { openThread(b.getAttribute('data-tthread')); return; }
@@ -746,13 +625,11 @@
     if ((b = q('[data-tstart]'))) { const p = db.get(b.getAttribute('data-tstart')); if (p && !needMe()) { db.put({ id: p.id, status: 'doing' }); burst(e.clientX, e.clientY, ['🚀', '✨', '💪']); W.toast(`‘${p.name}’ 시작! 🚀`); viewRedraw(); } return; }
     if ((b = q('[data-tdel]'))) {
       const id = b.getAttribute('data-tdel'), r = db.get(id); if (!r) return;
-      const extra = r.t === 'pj' ? '\n(이 프로젝트의 돈 기록은 남고, 프로젝트 없음으로 바뀌어요)' : r.t === 'pl' ? '\n(체크 기록도 같이 안 보이게 돼요. 잠깐 쉬려면 "보관함으로"를 쓰세요)' : '';
+      const extra = r.t === 'pj' ? '\n(이 프로젝트의 돈 기록은 남고, 프로젝트 없음으로 바뀌어요)' : '';
       if (!confirm('지울까요? 되돌릴 수 없어요.' + extra)) return;
       if (r.t === 'pj') db.all('mn').filter(x => x.p === id).forEach(x => db.put({ id: x.id, p: '' }));
       db.del(id); closeT(); W.toast('지웠어요'); viewRedraw(); return;
     }
-    if ((b = q('[data-tarch]'))) { db.put({ id: b.getAttribute('data-tarch'), arch: 1 }); closeT(); W.toast('보관함에 넣었어요'); viewRedraw(); return; }
-    if ((b = q('[data-tunarch]'))) { db.put({ id: b.getAttribute('data-tunarch'), arch: 0 }); W.toast('다시 꺼냈어요'); viewRedraw(); return; }
     if ((b = q('[data-tedit]'))) { edit(b.getAttribute('data-tedit')); return; }
     if ((b = q('[data-tadd]'))) { addSpec(b.getAttribute('data-tadd')); return; }
     if ((b = q('[data-tnew]'))) { if (!needMe()) W.openNew(today(), 'task', b.getAttribute('data-tnew')); return; }
@@ -786,5 +663,5 @@
     closeT(); W.toast(nextToast ? nextToast[0] : '저장했어요', nextToast && nextToast[1]); nextToast = null; viewRedraw();
   });
 
-  W.T = { draw, add, badges, thread: threadHtml, cc, av, burst };
+  W.T = { draw, add, badges, weekMore, thread: threadHtml, cc, av, burst };
 })();
