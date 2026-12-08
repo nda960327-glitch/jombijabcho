@@ -20,7 +20,7 @@
   const ME_KEY = 'myhome.me';
   const WHOF_KEY = 'myhome.whoF';
   const VIEW_KEY = 'myhome.view';
-  const APP_VER = '20261208a';
+  const APP_VER = '20261208b';
   /** 저장 서버 주소. 서버가 PIN을 확인하므로 주소가 공개돼도 내용은 열리지 않는다. */
   const DEFAULT_API = 'https://script.google.com/macros/s/AKfycby-lVpo55ltoCZupAziQQrs_OeLUhPMM1h98HfJcZhDEX6ZlvoHQFCGyGaA0F9qmF-YKw/exec';
   const PART_MAX = 30000;

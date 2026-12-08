@@ -6,7 +6,8 @@
      pl·ck 예전 🔥 다짐·체크 — 2026-12-08 다짐 기능을 없앴다. 시트에 남은 기록은 지우지 않고 화면에서만 안 보인다
      rv 한 주 돌아보기 {id:'rv|월요일|누구', d, w, good, bad, next}
      mo 우리의 한 문장 {id:'motto', text}
-     gl 우리 돈 목표   {id:'goal', title, amount, due}
+     gl 돈 목표     {who:'진혁'|'도아'|'같이', title, amount, due} — 우리(같이)·진혁(동생)·도아(누나) 목표가 따로, 각각 여러 개.
+                    예전에 하나뿐이던 {id:'goal'} 은 who 가 없어서 우리 목표로 본다
      pj 돈 프로젝트  {name, icon, status:'idea'|'doing'|'pause'|'done', who, goal, due, desc, next}
      mn 돈 기록     {p(프로젝트 id), d, w, amt(+수입 −지출), memo}
      qt 명언       {text, src, note}
@@ -211,7 +212,7 @@
       if (r.t === 'rv') return { ico: '📝', title: r.w + '의 한 주 돌아보기 (' + lab(r.d) + '~)', go: ['week', r.d] };
       if (r.t === 'cm') return { ico: '💬', title: '댓글 “' + r.text.slice(0, 20) + '”', go: [] };
       if (r.t === 'mo') return { ico: '🌟', title: '우리의 한 문장', go: ['home'] };
-      if (r.t === 'gl') return { ico: '🎯', title: '우리 돈 목표', go: ['money'] };
+      if (r.t === 'gl') { const tt = gTitle(r); return { ico: '🎯', title: gLabel(r) + ' ‘' + tt.slice(0, 24) + (tt.length > 24 ? '…' : '') + '’', go: ['money'] }; }
     }
     const o = W.opsAll().find(x => x.id === ref);
     if (o) return { ico: o.kind === 'task' ? '📝' : o.kind === 'event' ? '🗓️' : '🗒️', title: (o.title || o.memo || KIND[o.kind]).slice(0, 40), go: ['week', o.day], op: o };
@@ -237,7 +238,7 @@
       else if (r.t === 'pj') add(r.u, r.b, r.icon || '💡', `프로젝트 ‘${E(r.name)}’ ${Math.abs(r.u - r.c) < 3000 ? '새로 만듦' : '고침'} <small>${PJS[r.status] ? PJS[r.status].join(' ') : ''}</small>`, ['money'], r.id, 'idea');
       else if (r.t === 'rv') add(r.u, r.b, '📝', `한 주 돌아보기를 썼어요 <small>(${lab(r.d)}~)</small>`, ['week', r.d], r.id, 'moved');
       else if (r.t === 'mo') add(r.u, r.b, '🌟', `우리의 한 문장: “${E((r.text || '').slice(0, 40))}”`, ['home'], '', 'cool');
-      else if (r.t === 'gl') add(r.u, r.b, '🎯', `우리 돈 목표: ${E(r.title || '')} ${r.amount ? wonS(r.amount) + '원' : ''}`, ['money'], '', 'money');
+      else if (r.t === 'gl') add(r.u, r.b, '🎯', `${E(gLabel(r))} ‘${E(gTitle(r).slice(0, 40))}’ ${Math.abs(r.u - r.c) < 3000 ? '세움' : '고침'}${r.amount ? ` <small>${wonS(r.amount)}원</small>` : ''}`, ['money'], r.id, 'money');
     });
     ev.sort((a, b) => b.t - a.t);
     EVc = ev.slice(0, 200); EVv = db.ver; return EVc;
@@ -296,13 +297,19 @@
     </div>`;
   }
   function moneyMini() {
-    const logs = db.all('mn'), t = today(), m0 = t.slice(0, 7);
-    const month = logs.filter(r => (r.d || '').slice(0, 7) === m0).reduce((x, r) => x + (Number(r.amt) || 0), 0);
-    const all = logs.reduce((x, r) => x + (Number(r.amt) || 0), 0), gl = db.get('goal');
-    const pct = gl && gl.amount ? Math.max(0, Math.min(100, all / gl.amount * 100)) : 0;
+    const logs = db.all('mn'), t = today(), m0 = t.slice(0, 7), m = me();
+    const month = sum(logs.filter(r => (r.d || '').slice(0, 7) === m0));
+    // 목표는 세 개까지 — 우리 → 나 → 상대 순서로 한 사람에 하나씩 돌아가며 (한 사람 목표가 많아도 다른 사람 목표가 가려지지 않게)
+    const lists = [BOTH].concat(m ? [m, W.other()] : SIBS.map(s => s.name)).map(goalsOf), gs = [];
+    for (let i = 0; lists.some(l => l[i]); i++) lists.forEach(l => { if (l[i]) gs.push(l[i]); });
+    const show = gs.slice(0, 3);
     return `<div class="card mm-mini" data-v="money"><img class="mm-art" src="img/chars/duo-money.webp" alt="" loading="lazy" decoding="async"><div class="ck-k">💰 우리 돈 프로젝트</div>
       <div class="mm-n"><small>이번 달</small><b class="${month < 0 ? 'neg' : ''}">${month >= 0 ? '+' : ''}${wonS(month)}원</b></div>
-      ${gl && gl.amount ? `<div class="bar-p"><i style="width:${pct.toFixed(1)}%"></i></div><p class="m">${E(gl.title || '우리 목표')} · ${wonS(all)} / ${wonS(gl.amount)}원 (${Math.floor(pct)}%)${gl.due ? ' · ' + dday(gl.due) : ''}</p>` : '<p class="m">우리 돈 목표를 정해 볼까요? →</p>'}</div>`;
+      ${show.length ? `<ul class="mm-gl">${show.map(g => {
+          const w = gOwner(g), now = gNow(w, logs), pct = gPct(now, g);
+          return `<li class="${w === BOTH ? 'both' : ''}" style="${cv(w)}" title="${E(gLabel(g))}${g.amount ? ` · ${wonS(now)} / ${wonS(g.amount)}원` : ''}"><div class="mg-h">${av(w, 'xs')}<span>${E(gTitle(g))}</span>${g.amount ? `<b>${now >= g.amount ? '🎉 ' : ''}${Math.floor(pct)}%</b>` : ''}${g.due ? `<small>${dday(g.due)}</small>` : ''}</div>${g.amount ? `<div class="bar-p"><i style="width:${pct.toFixed(1)}%"></i></div>` : ''}</li>`;
+        }).join('')}</ul>${gs.length > show.length ? `<p class="m">목표 ${gs.length - show.length}개 더 →</p>` : ''}`
+        : '<p class="m">우리 돈 목표를 정해 볼까요? →</p>'}</div>`;
   }
   function scoreHtml(mon) {
     const sc = SIBS.map(s => ({ s, v: score(s.name, mon) })), mx = Math.max(1, ...sc.map(x => x.v.total));
@@ -362,6 +369,42 @@
      💰 돈 프로젝트
      ========================================================= */
   const sum = arr => arr.reduce((x, r) => x + (Number(r.amt) || 0), 0);
+
+  /* ---------- 🎯 돈 목표 — 우리(같이)·진혁(동생)·도아(누나) 목표가 따로, 각각 여러 개 ---------- */
+  const gOwner = g => W.isSib(g.who) ? g.who : BOTH;   // 예전 {id:'goal'} 은 who 가 없다 → 우리 목표
+  const gLabel = g => { const w = gOwner(g); return w === BOTH ? '우리 목표' : w + ' 목표'; };
+  const gTitle = g => g.title || (g.amount ? wonS(g.amount) + '원 모으기' : gLabel(g));
+  const goalsOf = w => db.all('gl').filter(g => gOwner(g) === w).sort(byC);
+  /** 목표까지 온 돈 — 우리 목표는 돈 기록 전부, 진혁·도아 목표는 그 사람 이름으로 적은 돈 기록만 (한 사람의 목표끼리는 같은 돈을 본다) */
+  const gNow = (w, logs) => sum(w === BOTH ? logs : logs.filter(r => r.w === w));
+  const gPct = (now, g) => g.amount ? Math.max(0, Math.min(100, now / g.amount * 100)) : 0;
+  const gDue = (g, ok) => (ok ? '<span class="dd ok">🎉 달성!</span>' : '') + (g.due ? `<span class="dd">${dday(g.due)}</span>` : '');
+  /** 우리 목표 띠 안의 한 줄 */
+  function goalRow(g, now) {
+    const pct = gPct(now, g), ok = g.amount > 0 && now >= g.amount;
+    return `<div class="gl-i" data-tedit="gl|${E(g.id)}"><div class="gl-t"><b>${E(gTitle(g))}</b>${gDue(g, ok)}${cc(g.id)}</div>
+      ${g.amount ? `<div class="bar-p big"><i style="width:${pct.toFixed(1)}%"></i><span>${Math.floor(pct)}%</span></div><p class="gl-n"><b>${won(now)}</b> / ${won(g.amount)}</p>` : ''}</div>`;
+  }
+  /** 진혁·도아 칸의 목표 카드 — 하트로 서로 응원 */
+  function goalCard(g, now) {
+    const pct = gPct(now, g), ok = g.amount > 0 && now >= g.amount;
+    return `<div class="gc" data-tedit="gl|${E(g.id)}">
+      <div class="gc-t"><b>${E(gTitle(g))}</b>${gDue(g, ok)}</div>
+      ${g.amount ? `<div class="bar-p"><i style="width:${pct.toFixed(1)}%"></i></div>` : ''}
+      <div class="gc-n">${g.amount ? `<span title="${won(now)} / ${won(g.amount)}"><b class="${now < 0 ? 'neg' : ''}">${wonS(now)}원</b> / ${wonS(g.amount)}원 <small>${Math.floor(pct)}%</small></span>` : ''}<span class="sp"></span>${heart(g.id, 1)}${cc(g.id)}</div></div>`;
+  }
+  function goalsHtml(F, logs) {
+    const ours = goalsOf(BOTH), nowB = gNow(BOTH, logs), people = !F ? SIBS.map(s => s.name) : F === BOTH ? [] : [F];
+    return `<div class="goal"><img class="goal-art" src="img/chars/duo-money.webp" alt="" decoding="async">
+        <div class="gl-h"><small>🎯 우리 목표</small><span class="sp"></span><button type="button" class="ib sm" data-tadd="gl|${BOTH}">+ 우리 목표</button></div>
+        ${ours.map(g => goalRow(g, nowB)).join('') || `<div class="gl-i" data-tadd="gl|${BOTH}"><div class="gl-t"><b>같이 정해 볼까요? 예: 2027년까지 둘이 1억 모으기</b></div><p class="m">눌러서 목표 금액과 날짜를 적어요.</p></div>`}</div>
+      ${people.length ? `<div class="gls${people.length < 2 ? ' one' : ''}">${people.map(w => {
+        const gs = goalsOf(w), now = gNow(w, logs);
+        return `<div class="gcol" style="${cv(w)}"><div class="gcol-h">${av(w, 'm', 'money')}<b>${w} 목표</b><small>${sib(w).role}</small><span class="sp"></span><button type="button" class="ib sm" data-tadd="gl|${w}">+ 목표</button></div>
+          <div class="gcs">${gs.map(g => goalCard(g, now)).join('') || `<button type="button" class="gc0" data-tadd="gl|${w}">${face(w, 'idea')}<span>${w}의 목표를 정해 볼까요?<small>예: 올해 500만 모으기, 노트북 사기</small></span></button>`}</div></div>`;
+      }).join('')}</div>` : ''}`;
+  }
+
   function pjCard(p, logs) {
     const mine = logs.filter(r => r.p === p.id), net = sum(mine), inc = sum(mine.filter(r => r.amt > 0)), out = sum(mine.filter(r => r.amt < 0));
     const pct = p.goal ? Math.max(0, Math.min(100, net / p.goal * 100)) : 0, st = PJS[p.status] || PJS.idea;
@@ -380,14 +423,12 @@
     const logs = db.all('mn').sort((a, b) => (b.d || '').localeCompare(a.d || '') || b.c - a.c);
     const pjs = db.all('pj').sort(byC), fit = r => !F || r.who === F || r.w === F || r.who === BOTH || r.w === BOTH;
     const month = logs.filter(r => (r.d || '').slice(0, 7) === m0), year = logs.filter(r => (r.d || '').slice(0, 4) === y0);
-    const all = sum(logs), gl = db.get('goal'), pct = gl && gl.amount ? Math.max(0, Math.min(100, all / gl.amount * 100)) : 0;
     const doing = pjs.filter(p => (p.status === 'doing' || p.status === 'pause') && fit(p)), ideas = pjs.filter(p => p.status === 'idea' && fit(p)), done = pjs.filter(p => p.status === 'done' && fit(p));
     const per = SIBS.map(s => ({ s, v: sum(month.filter(r => r.w === s.name)) }));
     const pjName = id => { const p = id && db.get(id); return p ? `${E(p.icon || '')} ${E(p.name)}` : ''; };
     const ledger = logs.filter(fit).slice(0, 80);
     return `<section class="tg money">
-      <div class="goal" data-tedit="gl"><img class="goal-art" src="img/chars/duo-money.webp" alt="" decoding="async"><div class="gl-t"><small>🎯 우리 목표</small><b>${gl && gl.title ? E(gl.title) : '같이 정해 볼까요? 예: 2027년까지 둘이 1억 모으기'}</b>${gl && gl.due ? `<span class="dd">${dday(gl.due)}</span>` : ''}</div>
-        ${gl && gl.amount ? `<div class="bar-p big"><i style="width:${pct.toFixed(1)}%"></i><span>${Math.floor(pct)}%</span></div><p class="gl-n"><b>${won(all)}</b> / ${won(gl.amount)}</p>` : '<p class="m">눌러서 목표 금액과 날짜를 적어요.</p>'}</div>
+      ${goalsHtml(F, logs)}
       <div class="tiles">
         <div class="tile"><small>이번 달 순수익</small><b class="${sum(month) < 0 ? 'neg' : ''}">${sum(month) >= 0 ? '+' : ''}${wonS(sum(month))}</b><span>${per.map(x => `${av(x.s.name, 'xs')} ${x.v >= 0 ? '+' : ''}${wonS(x.v)}`).join(' &nbsp;')}</span></div>
         <div class="tile"><small>올해 순수익</small><b class="${sum(year) < 0 ? 'neg' : ''}">${sum(year) >= 0 ? '+' : ''}${wonS(sum(year))}</b><span>기록 ${year.length}개</span></div>
@@ -459,13 +500,16 @@
       <label for="t-motto">문장</label><input type="text" id="t-motto" name="text" maxlength="80" value="${E(mo.text || '')}" placeholder="예: 백지장도 맞들면 낫다" autofocus>
       ${acts('')}</form>${mo.id ? threadHtml('motto') : ''}`);
   }
-  function goalForm() {
-    const gl = db.get('goal') || {};
-    openDlg(`<form class="tf" data-tform="gl"><h3>🎯 우리 돈 목표</h3>
-      <label for="t-gt">목표</label><input type="text" id="t-gt" name="title" maxlength="60" value="${E(gl.title || '')}" placeholder="예: 2027년까지 둘이 1억 모으기" autofocus>
-      <div class="tr"><div><label for="t-ga">목표 금액</label><input type="text" id="t-ga" name="amount" inputmode="numeric" value="${gl.amount ? gl.amount : ''}" placeholder="예: 1억, 5000만" data-twon><p class="wonpv"></p></div><div><label for="t-gd">언제까지</label><input type="date" id="t-gd" name="due" value="${E(gl.due || '')}"></div></div>
-      <p class="m">돈 기록에 적은 순수익(수입 − 지출)을 모두 더해서 얼마나 왔는지 보여 줘요.</p>
-      ${acts('')}</form>${gl.id ? threadHtml('goal') : ''}`);
+  /** 🎯 목표 창 — g 가 없으면 새 목표 (who: 누구 목표로 시작할지) */
+  function goalForm(g, who) {
+    const isNew = !g; g = g || { who: W.isSib(who) ? who : BOTH, title: '', amount: 0, due: '' };
+    const w = gOwner(g), lbl = x => x === BOTH ? '우리 (같이)' : `${x} (${sib(x).role})`;
+    openDlg(`<form class="tf" data-tform="gl" data-tid="${isNew ? '' : E(g.id)}"><h3>${isNew ? '🎯 새 목표' : '🎯 ' + E(gLabel(g)) + ' 고치기'}</h3>
+      <label>누구 목표</label><span class="seg wpick" data-tpick="who">${[BOTH].concat(SIBS.map(s => s.name)).map(x => `<button type="button" class="ib${x === w ? ' on' : ''}" data-pv="${x}">${av(x, 's')} ${lbl(x)}</button>`).join('')}</span><input type="hidden" name="who" value="${E(w)}">
+      <label for="t-gt">목표</label><input type="text" id="t-gt" name="title" maxlength="60" value="${E(g.title || '')}" placeholder="${w === BOTH ? '예: 2027년까지 둘이 1억 모으기' : '예: 올해 500만 모으기, 노트북 사기'}" autofocus>
+      <div class="tr"><div><label for="t-ga">목표 금액 <span class="hint">(선택)</span></label><input type="text" id="t-ga" name="amount" inputmode="numeric" value="${g.amount ? g.amount : ''}" placeholder="예: 1억, 5000만" data-twon><p class="wonpv"></p></div><div><label for="t-gd">언제까지 <span class="hint">(선택)</span></label><input type="date" id="t-gd" name="due" value="${E(g.due || '')}"></div></div>
+      <p class="m">얼마나 왔는지는 돈 기록의 순수익(수입 − 지출)으로 보여 줘요. 우리 목표는 돈 기록 전부, 진혁·도아 목표는 그 사람이 ‘누가’에 적힌 기록만 더해요.</p>
+      ${acts(isNew ? '' : `data-tdel="${E(g.id)}"`)}</form>${isNew ? '' : threadHtml(g.id)}`);
   }
   function projectForm(p, status) {
     const isNew = !p; p = p || { name: '', icon: '💡', status: status || 'idea', who: BOTH, goal: 0, due: '', desc: '', next: '' };
@@ -520,10 +564,13 @@
       db.put({ id, t: 'rv', d: f.getAttribute('data-tmon'), w: f.getAttribute('data-tw'), good: v.good, bad: v.bad, next: v.next });
     },
     mo(f, v) { if (!v.text) return '문장을 적어 주세요.'; db.put({ id: 'motto', t: 'mo', text: v.text }); },
-    gl(f, v) {
+    gl(f, v, id) {
+      if (!v.title && !v.amount) return '어떤 목표인지 적어 주세요.';
       const amount = v.amount ? parseWon(v.amount) : 0;
       if (v.amount && !(amount > 0)) return '목표 금액을 숫자로 적어 주세요. 예: 1억, 5000만';
-      db.put({ id: 'goal', t: 'gl', title: v.title, amount: amount || 0, due: v.due || '' });
+      const who = W.isSib(v.who) ? v.who : BOTH;
+      db.put({ id: id || db.uid('gl'), t: 'gl', who, title: v.title, amount: amount || 0, due: v.due || '' });
+      if (!id) { burst(null, null, ['🎯', '✨', '💪', '💰']); nextToast = [`${who === BOTH ? '우리' : who} 목표를 세웠어요 🎯`, W.faceSrc(W.isSib(who) ? who : (me() || '도아'), 'great')]; }
     },
     pj(f, v, id) {
       if (!v.name) return '이름을 적어 주세요.';
@@ -586,14 +633,15 @@
   function edit(spec) {
     const [k, a, b] = spec.split('|');
     if (k === 'mo') return mottoForm();
-    if (k === 'gl') return goalForm();
+    if (k === 'gl') { const g = a && db.get(a); return goalForm(g && g.t === 'gl' ? g : null); }
     if (needMe()) return;
     if (k === 'rv') rvForm(a, b);
     else if (k === 'qt') { const r = db.get(a); if (r) quoteForm(r); }
   }
   function addSpec(spec) {
-    if (needMe()) return;
     const [k, a] = spec.split('|');
+    if (k === 'gl') return goalForm(null, a);   // 목표는 예전처럼 누구인지 안 골라도 적을 수 있다
+    if (needMe()) return;
     if (k === 'pj') projectForm(null, a);
     else if (k === 'mn') moneyForm(null, a);
     else if (k === 'qt') quoteForm(null);
